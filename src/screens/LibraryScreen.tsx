@@ -1,13 +1,26 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
-import { useAllItems } from "../app/hooks";
+import { Link, useSearchParams } from "react-router-dom";
+import { useAllItems, useAllReflections } from "../app/hooks";
 import { percentRead } from "../domain/collections";
 import { shortDate } from "../domain/dates";
-import { buildLibraryView, LIBRARY_FILTERS, searchItems, type Entry, type LibraryFilter } from "../domain/library";
+import {
+  buildLibraryView,
+  EMPTY_QUERY,
+  isRefined,
+  LIBRARY_FILTERS,
+  paramsFromQuery,
+  queryFromParams,
+  searchItems,
+  tagsInUse,
+  type Entry,
+  type LibraryFilter,
+  type LibraryQuery,
+} from "../domain/library";
 import { BookRow, bookPath } from "../ui/BookRow";
 import { Cover } from "../ui/Cover";
 import { Icon } from "../ui/Icon";
-import { ItemPills } from "../ui/ItemPills";
+import { ItemPills, OWNERSHIP_LABEL } from "../ui/ItemPills";
+import { LibraryFilterSheet } from "../ui/LibraryFilterSheet";
 import { ThemeFlip } from "../ui/ThemeFlip";
 import { TopBar } from "../ui/TopBar";
 import type { Item } from "../data/types";
@@ -57,16 +70,47 @@ function SearchResults({ items, results }: { items: Item[]; results: Item[] }) {
   );
 }
 
+/** The active filters beyond the status chips, each removable. */
+function ActiveFilters({ q, onChange }: { q: LibraryQuery; onChange: (q: LibraryQuery) => void }) {
+  const chips: { key: string; label: string; next: LibraryQuery }[] = [
+    ...q.own.map((o) => ({ key: `o${o}`, label: OWNERSHIP_LABEL[o], next: { ...q, own: q.own.filter((x) => x !== o) } })),
+    ...q.tags.map((t) => ({ key: `t${t}`, label: `Tag: ${t}`, next: { ...q, tags: q.tags.filter((x) => x !== t) } })),
+    ...(q.minRating !== undefined ? [{ key: "r", label: q.minRating === 5 ? "Rated 5" : `Rated ${q.minRating} and up`, next: { ...q, minRating: undefined } }] : []),
+    ...(q.worked ? [{ key: "w", label: `Worked: ${q.worked}`, next: { ...q, worked: undefined } }] : []),
+    ...(q.didnt ? [{ key: "d", label: `Did not: ${q.didnt}`, next: { ...q, didnt: undefined } }] : []),
+  ];
+  return (
+    <div className="chips chips--wrap" role="group" aria-label="Active filters" style={{ marginTop: 10 }}>
+      {chips.map((c) => (
+        <button key={c.key} type="button" className="chip chip--on" aria-label={`Remove filter ${c.label}`} onClick={() => onChange(c.next)}>
+          {c.label}
+          <Icon name="x" size={13} />
+        </button>
+      ))}
+      <button type="button" className="link" style={{ marginLeft: 4 }} onClick={() => onChange(EMPTY_QUERY)}>
+        Show all books
+      </button>
+    </div>
+  );
+}
+
 export function LibraryScreen() {
   const items = useAllItems();
+  const reflections = useAllReflections();
+  const [params, setParams] = useSearchParams();
+  const lq = useMemo(() => queryFromParams(params), [params]);
+  const setLq = (q: LibraryQuery) => setParams(paramsFromQuery(q), { replace: true });
+  const [filtering, setFiltering] = useState(false);
   const [filter, setFilter] = useState<LibraryFilter>("all");
   const [query, setQuery] = useState("");
-  const view = useMemo(() => buildLibraryView(items ?? [], filter), [items, filter]);
+  const view = useMemo(() => buildLibraryView(items ?? [], filter, new Date(), lq, reflections ?? []), [items, filter, lq, reflections]);
+  const refined = isRefined(lq);
+  const activeCount = lq.own.length + lq.tags.length + (lq.minRating !== undefined ? 1 : 0) + (lq.worked ? 1 : 0) + (lq.didnt ? 1 : 0);
   const results = useMemo(() => searchItems(items ?? [], query), [items, query]);
 
   if (!items) return <main className="screen" />;
-  const { counts, inbox } = view;
-  const empty = counts.all === 0 && inbox.count === 0;
+  const { counts, totals, inbox } = view;
+  const empty = totals.all === 0 && inbox.count === 0;
 
   return (
     <main className="screen">
@@ -81,21 +125,31 @@ export function LibraryScreen() {
       <div className="page-head">
         <h1 className="h1">Library</h1>
         <p className="meta">
-          {counts.all} {counts.all === 1 ? "book" : "books"} / {counts.unread} unread / {counts.wishlist} wishlist
+          {totals.all} {totals.all === 1 ? "book" : "books"} / {totals.unread} unread / {totals.wishlist} wishlist
         </p>
       </div>
 
-      <label className="search">
-        <Icon name="search" size={18} />
-        <span className="visually-hidden">Search</span>
-        <input
-          type="search"
-          placeholder="Search title, author, tag"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          autoComplete="off"
-        />
-      </label>
+      <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+        <label className="search" style={{ flex: 1 }}>
+          <Icon name="search" size={18} />
+          <span className="visually-hidden">Search</span>
+          <input
+            type="search"
+            placeholder="Search title, author, tag"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            autoComplete="off"
+          />
+        </label>
+        <button
+          type="button"
+          className={`btn btn--icon${refined ? " btn--primary" : ""}`}
+          aria-label={refined ? `Filter, ${activeCount} active` : "Filter"}
+          onClick={() => setFiltering(true)}
+        >
+          <Icon name="sliders" />
+        </button>
+      </div>
 
       {query.trim() ? (
         <div style={{ marginTop: 14 }}>
@@ -112,7 +166,9 @@ export function LibraryScreen() {
             ))}
           </div>
 
-          {inbox.count > 0 && (
+          {refined && <ActiveFilters q={lq} onChange={setLq} />}
+
+          {inbox.count > 0 && !refined && (
             <Link to="/inbox" className="inbox-card">
               <Icon name="inbox" size={20} />
               <span className="row__main">
@@ -152,11 +208,20 @@ export function LibraryScreen() {
                   ))}
                 </div>
               ) : (
-                <p className="note empty">Nothing here yet.</p>
+                <p className="note empty">{refined ? "No books match these filters." : "Nothing here yet."}</p>
               )}
             </section>
           ))}
         </>
+      )}
+      {filtering && (
+        <LibraryFilterSheet
+          query={lq}
+          tags={tagsInUse(items)}
+          matching={view.sections.reduce((n, s) => n + s.entries.length, view.readingNow ? 1 : 0)}
+          onChange={setLq}
+          onClose={() => setFiltering(false)}
+        />
       )}
     </main>
   );

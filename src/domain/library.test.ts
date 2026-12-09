@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildExampleLibrary } from "../data/seed";
-import { buildLibraryView, searchItems } from "./library";
+import { buildLibraryView, EMPTY_QUERY, paramsFromQuery, queryFromParams, searchItems, type LibraryFilter, type LibraryQuery } from "./library";
 
 const now = new Date("2026-12-09T12:00:00Z");
 const items = buildExampleLibrary(now).items;
@@ -33,5 +33,44 @@ describe("searchItems", () => {
     expect(searchItems(items, "cthulhu").map((i) => i.title)).toEqual(["The Call of Cthulhu"]);
     expect(searchItems(items, "hooked").map((i) => i.ownership)).toEqual(["inbox"]);
     expect(searchItems(items, "  ")).toEqual([]);
+  });
+});
+
+describe("refined library", () => {
+  const lib = buildExampleLibrary(new Date("2026-12-09T12:00:00Z"));
+  const items = [...lib.items, { ...lib.items.find((i) => !i.parent_id && i.ownership === "wishlist")!, id: "passed-1", title: "A Passed Book", ownership: "passed" as const }];
+  const titles = (q: Partial<LibraryQuery>, filter: LibraryFilter = "all") =>
+    buildLibraryView(items, filter, new Date("2026-12-09T12:00:00Z"), { ...EMPTY_QUERY, ...q }, lib.reflections)
+      .sections.flatMap((s) => s.entries.map((e) => e.item.title));
+
+  it("filters by ownership, including passed books only when asked", () => {
+    const borrowed = items.filter((i) => !i.parent_id && i.ownership === "borrowed").map((i) => i.title).sort();
+    expect(titles({ own: ["borrowed"] })).toEqual(borrowed);
+    expect(titles({})).not.toContain("A Passed Book");
+    expect(titles({ own: ["passed"] })).toEqual(["A Passed Book"]);
+  });
+
+  it("filters by minimum rating, counting a collection's stories", () => {
+    const got = titles({ minRating: 5 });
+    expect(got.length).toBeGreaterThan(0);
+    for (const t of got) {
+      const it = items.find((i) => i.title === t && !i.parent_id)!;
+      const kids = items.filter((i) => i.parent_id === it.id);
+      expect([it, ...kids].some((i) => (i.rating ?? 0) >= 5)).toBe(true);
+    }
+  });
+
+  it("filters by a reflection answer and combines with status chips", () => {
+    const withAtmosphere = new Set(lib.reflections.filter((r) => r.worked.includes("Atmosphere")).map((r) => r.item_id));
+    const got = titles({ worked: "Atmosphere" });
+    expect(got.length).toBe([...withAtmosphere].length);
+    expect(titles({ worked: "Atmosphere" }, "wishlist")).toEqual([]);
+    expect(titles({ worked: "Nothing like this" })).toEqual([]);
+  });
+
+  it("round-trips through the address bar", () => {
+    const q: LibraryQuery = { own: ["owned", "passed"], tags: ["a b", "c"], minRating: 4, worked: "Prose", didnt: undefined };
+    expect(queryFromParams(paramsFromQuery(q))).toEqual(q);
+    expect(queryFromParams(new URLSearchParams("own=bogus&rating=9"))).toEqual({ own: [], tags: [], minRating: undefined, worked: undefined, didnt: undefined });
   });
 });

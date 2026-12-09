@@ -1,5 +1,5 @@
 // Pure view logic for the Library screen.
-import type { Item, ReadStatus } from "../data/types";
+import type { Item, Ownership, ReadStatus, Reflection } from "../data/types";
 import { contentsByParent, effectiveStatus } from "./collections";
 import { daysBetween } from "./dates";
 
@@ -21,7 +21,10 @@ export interface Entry {
 }
 
 export interface LibraryView {
+  /** Per status chip, within the active filters. */
   counts: Record<LibraryFilter, number>;
+  /** Per status chip, across the whole library (for the header). */
+  totals: Record<LibraryFilter, number>;
   readingNow?: Entry;
   sections: { title: string; entries: Entry[] }[];
   inbox: { count: number; stale: number };
@@ -49,27 +52,89 @@ export function matchesFilter(e: Entry, f: LibraryFilter): boolean {
   }
 }
 
-/** Top-level library entries: excludes the Inbox, passed items and collection contents. */
-export function libraryEntries(items: Item[]): Entry[] {
+/** Top-level library entries: excludes the Inbox, collection contents and (unless asked) passed items. */
+export function libraryEntries(items: Item[], includePassed = false): Entry[] {
   const kids = contentsByParent(items);
   return items
-    .filter((i) => !i.parent_id && i.ownership !== "inbox" && i.ownership !== "passed")
+    .filter((i) => !i.parent_id && i.ownership !== "inbox" && (includePassed || i.ownership !== "passed"))
     .map((item) => {
       const contents = kids.get(item.id) ?? [];
       return { item, contents, status: effectiveStatus(item, contents) };
     });
 }
 
-export function buildLibraryView(items: Item[], filter: LibraryFilter, now = new Date()): LibraryView {
-  const all = libraryEntries(items);
-  const counts = Object.fromEntries(
-    LIBRARY_FILTERS.map(({ key }) => [key, all.filter((e) => matchesFilter(e, key)).length]),
-  ) as Record<LibraryFilter, number>;
+/** Filters beyond the status chips. Every part narrows the list. */
+export interface LibraryQuery {
+  own: Ownership[];
+  tags: string[];
+  minRating?: number;
+  /** A reflection answer under "What worked", from a Taste chip. */
+  worked?: string;
+  didnt?: string;
+}
+
+export const EMPTY_QUERY: LibraryQuery = { own: [], tags: [] };
+export const FILTER_OWNERSHIP: Ownership[] = ["owned", "borrowed", "wishlist", "passed"];
+
+export const isRefined = (q: LibraryQuery) => q.own.length > 0 || q.tags.length > 0 || q.minRating !== undefined || !!q.worked || !!q.didnt;
+
+export function queryFromParams(p: URLSearchParams): LibraryQuery {
+  const own = (p.get("own") ?? "").split(",").filter((o): o is Ownership => (FILTER_OWNERSHIP as string[]).includes(o));
+  const rating = Number(p.get("rating"));
+  return {
+    own,
+    tags: p.getAll("tag").filter(Boolean),
+    minRating: rating >= 1 && rating <= 5 ? rating : undefined,
+    worked: p.get("worked") || undefined,
+    didnt: p.get("didnt") || undefined,
+  };
+}
+
+export function paramsFromQuery(q: LibraryQuery): URLSearchParams {
+  const p = new URLSearchParams();
+  if (q.own.length) p.set("own", q.own.join(","));
+  for (const t of q.tags) p.append("tag", t);
+  if (q.minRating !== undefined) p.set("rating", String(q.minRating));
+  if (q.worked) p.set("worked", q.worked);
+  if (q.didnt) p.set("didnt", q.didnt);
+  return p;
+}
+
+/** Narrows entries. A collection matches when it or one of its stories does (rating and reflections). */
+export function refine(entries: Entry[], q: LibraryQuery, reflections: Reflection[] = []): Entry[] {
+  const answers = (kind: "worked" | "didnt", label: string) => new Set(reflections.filter((r) => r[kind].includes(label)).map((r) => r.item_id));
+  const worked = q.worked ? answers("worked", q.worked) : undefined;
+  const didnt = q.didnt ? answers("didnt", q.didnt) : undefined;
+  return entries.filter((e) => {
+    const all = [e.item, ...e.contents];
+    if (q.own.length && !q.own.includes(e.item.ownership)) return false;
+    if (q.tags.length && !q.tags.every((t) => e.item.tags.includes(t))) return false;
+    if (q.minRating !== undefined && !all.some((i) => (i.rating ?? 0) >= q.minRating!)) return false;
+    if (worked && !all.some((i) => worked.has(i.id))) return false;
+    if (didnt && !all.some((i) => didnt.has(i.id))) return false;
+    return true;
+  });
+}
+
+/** Tags in use on library books, most used first. */
+export function tagsInUse(items: Item[]): string[] {
+  const n = new Map<string, number>();
+  for (const i of items) if (!i.parent_id && i.ownership !== "inbox") for (const t of i.tags) n.set(t, (n.get(t) ?? 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([t]) => t);
+}
+
+export function buildLibraryView(items: Item[], filter: LibraryFilter, now = new Date(), query: LibraryQuery = EMPTY_QUERY, reflections: Reflection[] = []): LibraryView {
+  const refined = isRefined(query);
+  const all = refined ? refine(libraryEntries(items, query.own.includes("passed")), query, reflections) : libraryEntries(items);
+  const countOf = (entries: Entry[]) =>
+    Object.fromEntries(LIBRARY_FILTERS.map(({ key }) => [key, entries.filter((e) => matchesFilter(e, key)).length])) as Record<LibraryFilter, number>;
+  const counts = countOf(all);
+  const totals = refined ? countOf(libraryEntries(items)) : counts;
   const inboxItems = items.filter((i) => i.ownership === "inbox" && !i.parent_id);
   const inbox = { count: inboxItems.length, stale: inboxItems.filter((i) => isStale(i, now)).length };
 
-  if (filter !== "all") {
-    return { counts, inbox, sections: [{ title: "", entries: all.filter((e) => matchesFilter(e, filter)).sort(byTitle) }] };
+  if (filter !== "all" || refined) {
+    return { counts, totals, inbox, sections: [{ title: "", entries: all.filter((e) => matchesFilter(e, filter)).sort(byTitle) }] };
   }
 
   // Reading now: the most recently started single book (not an each-story collection).
@@ -92,7 +157,7 @@ export function buildLibraryView(items: Item[], filter: LibraryFilter, now = new
     { title: "Dropped", entries: rest.filter((e) => e.status === "dropped") },
   ].map((s) => ({ ...s, entries: s.entries.sort(byTitle) }));
 
-  return { counts, inbox, readingNow, sections: sections.filter((s) => s.entries.length > 0) };
+  return { counts, totals, inbox, readingNow, sections: sections.filter((s) => s.entries.length > 0) };
 }
 
 /** Search title, author and tags across everything, including the Inbox and stories in collections. */
