@@ -8,6 +8,10 @@ import { useToast } from "../ui/toast";
 
 let running = false;
 
+/** Ask for pending scans to be looked up now, e.g. right after a shared book link is saved. */
+export const LOOK_UP_PENDING = "mlc:look-up-pending";
+export const lookUpPendingNow = () => window.dispatchEvent(new Event(LOOK_UP_PENDING));
+
 /** Looks up pending scans when the app opens and when the connection comes back. Never in the background. */
 export function usePendingScans() {
   const toast = useToast();
@@ -25,9 +29,9 @@ export function usePendingScans() {
         const { matched } = await resolvePendingScans(repo, lookup);
         if (matched.length === 1) {
           const [item] = matched;
-          toast(`Pending scan found: ${item.title}.`, [{ label: "Open", run: () => navRef.current(bookPath(item)) }]);
+          toast(`Details found: ${item.title}.`, [{ label: "Open", run: () => navRef.current(bookPath(item)) }]);
         } else if (matched.length > 1) {
-          toast(`${matched.length} pending scans found.`);
+          toast(`Details found for ${matched.length} books.`);
         }
       } catch {
         // tried again on the next start or reconnect
@@ -37,6 +41,10 @@ export function usePendingScans() {
     };
     void run();
     window.addEventListener("online", run);
-    return () => window.removeEventListener("online", run);
+    window.addEventListener(LOOK_UP_PENDING, run);
+    return () => {
+      window.removeEventListener("online", run);
+      window.removeEventListener(LOOK_UP_PENDING, run);
+    };
   }, [toast]);
 }
