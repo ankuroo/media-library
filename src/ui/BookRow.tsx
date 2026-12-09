@@ -3,6 +3,7 @@ import type { Item, ReadStatus } from "../data/types";
 import { Cover } from "./Cover";
 import { Icon } from "./Icon";
 import { ItemPills } from "./ItemPills";
+import { words } from "../domain/games";
 
 export function bookPath(item: Pick<Item, "id">) {
   return `/book/${item.id}`;
@@ -23,7 +24,7 @@ export function BookRow({ item, status = item.status, contents, context }: Props
       <div className="row__main">
         <div className="title">{item.title}</div>
         <div className="meta" style={{ marginTop: 3 }}>
-          {item.creator || "Author unknown"}
+          {item.creator || words(item.type).creatorUnknown}
         </div>
         {context && <div className="note">{context}</div>}
         <div style={{ marginTop: 6 }}>

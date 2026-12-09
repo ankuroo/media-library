@@ -1,6 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { buildExampleLibrary } from "../data/seed";
-import { buildLibraryView, EMPTY_QUERY, paramsFromQuery, queryFromParams, searchItems, type LibraryFilter, type LibraryQuery } from "./library";
+import type { Item, Platform } from "../data/types";
+import { blankGame } from "./gameMatch";
+import {
+  buildLibraryView,
+  EMPTY_QUERY,
+  libraryFilters,
+  paramsFromQuery,
+  queryFromParams,
+  searchItems,
+  tagsInUse,
+  typeFromParams,
+  type LibraryFilter,
+  type LibraryQuery,
+} from "./library";
 
 const now = new Date("2026-12-09T12:00:00Z");
 const items = buildExampleLibrary(now).items;
@@ -10,7 +23,7 @@ describe("buildLibraryView", () => {
     const v = buildLibraryView(items, "all", now);
     // 15 examples, 3 in the Inbox.
     expect(v.counts).toEqual({ all: 12, reading: 4, unread: 2, wishlist: 1, finished: 5 });
-    expect(v.inbox).toEqual({ count: 3, stale: 1 });
+    expect(v.inbox).toEqual({ count: 3, stale: 1, games: 0 });
   });
 
   it("puts the most recently started book in Reading now", () => {
@@ -69,8 +82,59 @@ describe("refined library", () => {
   });
 
   it("round-trips through the address bar", () => {
-    const q: LibraryQuery = { own: ["owned", "passed"], tags: ["a b", "c"], minRating: 4, worked: "Prose", didnt: undefined };
+    const q: LibraryQuery = { own: ["owned", "passed"], tags: ["a b", "c"], platforms: ["pc", "switch"], minRating: 4, worked: "Prose", didnt: undefined };
     expect(queryFromParams(paramsFromQuery(q))).toEqual(q);
-    expect(queryFromParams(new URLSearchParams("own=bogus&rating=9"))).toEqual({ own: [], tags: [], minRating: undefined, worked: undefined, didnt: undefined });
+    expect(queryFromParams(new URLSearchParams("own=bogus&rating=9"))).toEqual({ own: [], tags: [], platforms: [], minRating: undefined, worked: undefined, didnt: undefined });
+    expect(queryFromParams(new URLSearchParams("platform=pc,xbox")).platforms).toEqual(["pc"]);
+    expect(typeFromParams(paramsFromQuery(EMPTY_QUERY, "game"))).toBe("game");
+    expect(typeFromParams(new URLSearchParams())).toBe("book");
+  });
+});
+
+describe("games in the library", () => {
+  const game = (title: string, over: Partial<Item> = {}, owned_on: Platform[] = [], plays_on: Platform[] = []): Item => ({
+    ...blankGame(title, "2026-12-01T10:00:00.000Z"),
+    title,
+    ownership: "owned",
+    tags: ["mine"],
+    ...over,
+    details: { owned_on, plays_on },
+  });
+  const games = [
+    game("Hades", { status: "in_progress", started_at: "2026-12-03" }, ["switch"], ["steam_deck"]),
+    game("Hollow Knight", { status: "in_progress", started_at: "2026-12-01" }, ["pc"]),
+    game("Outer Wilds", {}, ["playstation"]),
+    game("Celeste", { ownership: "wishlist" }),
+    game("Tunic", { ownership: "inbox" }),
+  ];
+  const all = [...items, ...games];
+
+  it("shows one type at a time, and the Inbox counts both", () => {
+    const books = buildLibraryView(all, "all", now);
+    expect(books.counts.all).toBe(12);
+    const g = buildLibraryView(all, "all", now, EMPTY_QUERY, [], "game");
+    expect(g.counts).toEqual({ all: 4, reading: 2, unread: 1, wishlist: 1, finished: 0 });
+    expect(g.readingNow?.item.title).toBe("Hades");
+    expect(g.sections.map((s) => s.title)).toEqual(["Also in progress", "Owned, still to play", "Wishlist"]);
+    expect(g.inbox).toEqual({ count: 4, stale: 1, games: 1 });
+  });
+
+  it("filters games by platform, owned on or played on", () => {
+    const q = (platforms: Platform[]) =>
+      buildLibraryView(all, "all", now, { ...EMPTY_QUERY, platforms }, [], "game").sections.flatMap((s) => s.entries.map((e) => e.item.title));
+    expect(q(["steam_deck"])).toEqual(["Hades"]);
+    expect(q(["pc", "playstation"]).sort()).toEqual(["Hollow Knight", "Outer Wilds"]);
+    expect(q(["switch"])).toEqual(["Hades"]);
+  });
+
+  it("uses game words on the status chips and keeps tags per type", () => {
+    expect(libraryFilters("game").map((f) => f.label)).toEqual(["All", "Playing", "Unplayed", "Wishlist", "Finished"]);
+    expect(libraryFilters("book")[1].label).toBe("Reading");
+    expect(tagsInUse(all, "game")).toEqual(["mine"]);
+    expect(tagsInUse(all, "book")).not.toContain("mine");
+  });
+
+  it("searches across both types", () => {
+    expect(searchItems(all, "hades").map((i) => i.type)).toEqual(["game"]);
   });
 });

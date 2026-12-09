@@ -8,7 +8,7 @@ import { usePendingScans } from "./usePendingScans";
 const NAV_PATHS = ["/", "/queue", "/taste", "/settings", "/inbox"];
 
 export function Layout() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const [add, setAdd] = useState<AddRequest | null>(null);
   const openAdd = useCallback((req: AddRequest = {}) => setAdd(req), []);
   const closeAdd = useCallback(() => setAdd(null), []);
@@ -20,8 +20,8 @@ export function Layout() {
       <div className="app">
         <Outlet />
       </div>
-      {showNav && <NavBar onAdd={() => openAdd()} />}
-      {add && <AddSheet initialDestination={add.destination} initialMode={add.mode} prefill={add.prefill} onClose={closeAdd} />}
+      {showNav && <NavBar onAdd={() => openAdd({ kind: pathname === "/" && new URLSearchParams(search).get("type") === "game" ? "game" : "book" })} />}
+      {add && <AddSheet initialKind={add.kind} initialDestination={add.destination} initialMode={add.mode} prefill={add.prefill} onClose={closeAdd} />}
     </AddSheetContext.Provider>
   );
 }

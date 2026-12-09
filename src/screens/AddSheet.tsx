@@ -18,6 +18,7 @@ import { Segmented } from "../ui/Segmented";
 import { Sheet } from "../ui/Sheet";
 import { useToast } from "../ui/toast";
 import { MODE_CHOICES } from "./CollectionScreen";
+import { AddGame } from "./AddGame";
 
 export type AddMode = "scan" | "search" | "quick" | "manual";
 
@@ -32,6 +33,7 @@ export interface AddPrefill {
 }
 
 interface Props {
+  initialKind?: "book" | "game";
   initialDestination?: Destination;
   initialMode?: AddMode;
   prefill?: AddPrefill;
@@ -106,7 +108,38 @@ function PendingStrip({ items, onOpen }: { items: Item[]; onOpen: (i: Item) => v
 }
 
 /** Add a book: barcode scan, catalogue search, quick capture or manual entry. */
-export function AddSheet({ initialDestination = "inbox", initialMode, prefill, onClose }: Props) {
+export function AddSheet({ initialKind = "book", initialDestination, initialMode, prefill, onClose }: Props) {
+  const [kind, setKind] = useState(initialKind);
+  const toggle = (
+    <div style={{ marginTop: 12 }}>
+      <Segmented
+        start
+        label="Book or game"
+        value={kind}
+        onChange={setKind}
+        options={[
+          { value: "book", label: "Book" },
+          { value: "game", label: "Game" },
+        ]}
+      />
+    </div>
+  );
+  if (kind === "game")
+    return (
+      <Sheet label="Add a game" onClose={onClose}>
+        <h2 className="h2">Add a game</h2>
+        {toggle}
+        <AddGame
+          initialDestination={initialDestination}
+          initialMode={initialMode === "quick" || initialMode === "manual" ? initialMode : "search"}
+          onClose={onClose}
+        />
+      </Sheet>
+    );
+  return <AddBook initialDestination={initialDestination} initialMode={initialMode} prefill={prefill} onClose={onClose} toggle={prefill ? undefined : toggle} />;
+}
+
+function AddBook({ initialDestination = "inbox", initialMode, prefill, onClose, toggle }: Omit<Props, "initialKind"> & { toggle?: React.ReactNode }) {
   const items = useAllItems();
   const toast = useToast();
   const nav = useNavigate();
@@ -245,6 +278,7 @@ export function AddSheet({ initialDestination = "inbox", initialMode, prefill, o
   return (
     <Sheet label="Add a book" onClose={onClose}>
       <h2 className="h2">Add a book</h2>
+      {toggle}
       <div style={{ margin: "12px 0 4px" }}>
         <Segmented
           start
