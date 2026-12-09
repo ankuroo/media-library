@@ -7,6 +7,7 @@ type CamState = { kind: "starting" } | { kind: "scanning" } | { kind: "off"; mes
 function cameraMessage(e: unknown): string {
   const name = e instanceof DOMException ? e.name : "";
   if (!window.isSecureContext) return "The camera needs a secure (https) connection. Type the ISBN below.";
+  if (name === "ReaderUnavailable") return "The barcode reader downloads the first time it is used, so it needs a connection once. Type the ISBN below.";
   if (name === "NotAllowedError") return "Camera access is off for this app. Allow it in the browser's site settings, or type the ISBN below.";
   if (name === "NotFoundError" || name === "OverconstrainedError") return "No camera found. Type the ISBN below.";
   return "The camera could not start. Type the ISBN below.";
@@ -39,10 +40,10 @@ export function Scanner({ onIsbn, busy }: { onIsbn: (isbn: string) => void; busy
     (async () => {
       try {
         if (!navigator.mediaDevices?.getUserMedia) throw new DOMException("", "NotFoundError");
-        const [s, detector] = await Promise.all([
-          navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false }),
-          getDetector(),
-        ]);
+        const detector = await getDetector().catch(() => {
+          throw new DOMException("", "ReaderUnavailable");
+        });
+        const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
         stream = s;
         if (stopped) return stop();
         const v = video.current!;

@@ -1,6 +1,6 @@
 # Phase 2: catalogue lookup, ISBN scanning and share
 
-Status: approved 9 December 2026, with the suggested answers to the open questions (see Decisions).
+Status: approved 9 December 2026, with the suggested answers to the open questions (see Decisions). Built 9 December 2026; the manual check on the Pixel (task 10) is still to do.
 
 Goal: adding a book takes seconds. Search Open Library (Google Books as fallback), scan an ISBN with the phone camera, send a link or title from another app through the Android share sheet, and match the quick captures from phase 1. Nothing that works offline today stops working offline.
 
