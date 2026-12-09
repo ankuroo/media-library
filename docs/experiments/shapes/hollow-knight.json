@@ -1,0 +1,234 @@
+{
+  "name": "hollow-knight",
+  "width": 200,
+  "height": 113,
+  "candidates": 64,
+  "patience": 120,
+  "palette": [
+    "#191435",
+    "#9d7a95",
+    "#040308",
+    "#5c5076",
+    "#292e58",
+    "#f8eff2",
+    "#d0a4b9"
+  ],
+  "runs": [
+    {
+      "set": "circle",
+      "colours": "free",
+      "shapes": 100,
+      "ms": 1051,
+      "rmse": 24.17,
+      "svg_bytes": 5360,
+      "file": "hollow-knight-circle-free-100.svg"
+    },
+    {
+      "set": "circle",
+      "colours": "free",
+      "shapes": 200,
+      "ms": 1655,
+      "rmse": 20.74,
+      "svg_bytes": 10522,
+      "file": "hollow-knight-circle-free-200.svg"
+    },
+    {
+      "set": "circle",
+      "colours": "free",
+      "shapes": 300,
+      "ms": 2328,
+      "rmse": 18.75,
+      "svg_bytes": 15699,
+      "file": "hollow-knight-circle-free-300.svg"
+    },
+    {
+      "set": "circle",
+      "colours": "palette",
+      "shapes": 100,
+      "ms": 971,
+      "rmse": 25.58,
+      "svg_bytes": 5365,
+      "file": "hollow-knight-circle-palette-100.svg"
+    },
+    {
+      "set": "circle",
+      "colours": "palette",
+      "shapes": 200,
+      "ms": 1835,
+      "rmse": 21.61,
+      "svg_bytes": 10564,
+      "file": "hollow-knight-circle-palette-200.svg"
+    },
+    {
+      "set": "circle",
+      "colours": "palette",
+      "shapes": 300,
+      "ms": 2876,
+      "rmse": 20.16,
+      "svg_bytes": 15745,
+      "file": "hollow-knight-circle-palette-300.svg"
+    },
+    {
+      "set": "rect",
+      "colours": "free",
+      "shapes": 100,
+      "ms": 1143,
+      "rmse": 20.68,
+      "svg_bytes": 7609,
+      "file": "hollow-knight-rect-free-100.svg"
+    },
+    {
+      "set": "rect",
+      "colours": "free",
+      "shapes": 200,
+      "ms": 1721,
+      "rmse": 16.35,
+      "svg_bytes": 15057,
+      "file": "hollow-knight-rect-free-200.svg"
+    },
+    {
+      "set": "rect",
+      "colours": "free",
+      "shapes": 300,
+      "ms": 2084,
+      "rmse": 14.13,
+      "svg_bytes": 22501,
+      "file": "hollow-knight-rect-free-300.svg"
+    },
+    {
+      "set": "rect",
+      "colours": "palette",
+      "shapes": 100,
+      "ms": 759,
+      "rmse": 22.01,
+      "svg_bytes": 7573,
+      "file": "hollow-knight-rect-palette-100.svg"
+    },
+    {
+      "set": "rect",
+      "colours": "palette",
+      "shapes": 200,
+      "ms": 1070,
+      "rmse": 17.74,
+      "svg_bytes": 14965,
+      "file": "hollow-knight-rect-palette-200.svg"
+    },
+    {
+      "set": "rect",
+      "colours": "palette",
+      "shapes": 300,
+      "ms": 1398,
+      "rmse": 15.95,
+      "svg_bytes": 22435,
+      "file": "hollow-knight-rect-palette-300.svg"
+    },
+    {
+      "set": "triangle",
+      "colours": "free",
+      "shapes": 100,
+      "ms": 1002,
+      "rmse": 19.57,
+      "svg_bytes": 6551,
+      "file": "hollow-knight-triangle-free-100.svg"
+    },
+    {
+      "set": "triangle",
+      "colours": "free",
+      "shapes": 200,
+      "ms": 1374,
+      "rmse": 15.22,
+      "svg_bytes": 12955,
+      "file": "hollow-knight-triangle-free-200.svg"
+    },
+    {
+      "set": "triangle",
+      "colours": "free",
+      "shapes": 300,
+      "ms": 1640,
+      "rmse": 12.98,
+      "svg_bytes": 19355,
+      "file": "hollow-knight-triangle-free-300.svg"
+    },
+    {
+      "set": "triangle",
+      "colours": "palette",
+      "shapes": 100,
+      "ms": 579,
+      "rmse": 20.79,
+      "svg_bytes": 6571,
+      "file": "hollow-knight-triangle-palette-100.svg"
+    },
+    {
+      "set": "triangle",
+      "colours": "palette",
+      "shapes": 200,
+      "ms": 910,
+      "rmse": 16.94,
+      "svg_bytes": 13024,
+      "file": "hollow-knight-triangle-palette-200.svg"
+    },
+    {
+      "set": "triangle",
+      "colours": "palette",
+      "shapes": 300,
+      "ms": 1118,
+      "rmse": 15.33,
+      "svg_bytes": 19427,
+      "file": "hollow-knight-triangle-palette-300.svg"
+    },
+    {
+      "set": "mix",
+      "colours": "free",
+      "shapes": 100,
+      "ms": 677,
+      "rmse": 21.96,
+      "svg_bytes": 7562,
+      "file": "hollow-knight-mix-free-100.svg"
+    },
+    {
+      "set": "mix",
+      "colours": "free",
+      "shapes": 200,
+      "ms": 1159,
+      "rmse": 17.25,
+      "svg_bytes": 15098,
+      "file": "hollow-knight-mix-free-200.svg"
+    },
+    {
+      "set": "mix",
+      "colours": "free",
+      "shapes": 300,
+      "ms": 1758,
+      "rmse": 14.79,
+      "svg_bytes": 22346,
+      "file": "hollow-knight-mix-free-300.svg"
+    },
+    {
+      "set": "mix",
+      "colours": "palette",
+      "shapes": 100,
+      "ms": 767,
+      "rmse": 22.13,
+      "svg_bytes": 7715,
+      "file": "hollow-knight-mix-palette-100.svg"
+    },
+    {
+      "set": "mix",
+      "colours": "palette",
+      "shapes": 200,
+      "ms": 1213,
+      "rmse": 18.63,
+      "svg_bytes": 15401,
+      "file": "hollow-knight-mix-palette-200.svg"
+    },
+    {
+      "set": "mix",
+      "colours": "palette",
+      "shapes": 300,
+      "ms": 1698,
+      "rmse": 16.73,
+      "svg_bytes": 22526,
+      "file": "hollow-knight-mix-palette-300.svg"
+    }
+  ]
+}
