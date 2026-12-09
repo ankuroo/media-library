@@ -362,7 +362,7 @@ export function BookDetailScreen() {
               </button>
             )}
             <button type="button" className="row" onClick={() => setPanel("confirm-delete")}>
-              <span className="row__main title" style={{ color: "var(--coral)" }}>
+              <span className="row__main title" style={{ color: "var(--danger-text)" }}>
                 Delete
               </span>
             </button>

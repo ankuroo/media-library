@@ -425,7 +425,7 @@ export function CollectionScreen({ item, contents }: { item: Item; contents: Ite
               <span className="row__main title">Edit details</span>
             </button>
             <button type="button" className="row" onClick={() => setPanel("confirm-delete")}>
-              <span className="row__main title" style={{ color: "var(--coral)" }}>
+              <span className="row__main title" style={{ color: "var(--danger-text)" }}>
                 Delete
               </span>
             </button>
