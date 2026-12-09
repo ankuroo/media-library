@@ -256,3 +256,47 @@ body::after {
 .seg--start {
   justify-content: flex-start;
 }
+
+/* Queue */
+.queue-card {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  position: relative;
+}
+.queue-card.is-lifted {
+  z-index: 2;
+  box-shadow: 0 8px 0 var(--edge);
+  cursor: grabbing;
+}
+.queue-card__side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.queue-card__n {
+  font-weight: 700;
+  font-size: 14px;
+  min-width: 14px;
+  text-align: right;
+}
+.queue-card__reason {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin-top: 10px;
+  min-height: 32px;
+}
+.mini {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: var(--hair-w) solid var(--hairline);
+  color: var(--ink);
+}
+.mini:disabled {
+  opacity: 0.35;
+}

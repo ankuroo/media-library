@@ -4,6 +4,7 @@ import { Layout } from "./app/Layout";
 import { BookDetailScreen } from "./screens/BookDetailScreen";
 import { InboxScreen } from "./screens/InboxScreen";
 import { LibraryScreen } from "./screens/LibraryScreen";
+import { QueueScreen } from "./screens/QueueScreen";
 import { Placeholder } from "./screens/Placeholder";
 import { ToastProvider } from "./ui/toast";
 
@@ -23,7 +24,7 @@ export default function App() {
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<LibraryScreen />} />
-            <Route path="queue" element={<Placeholder title="Up next" />} />
+            <Route path="queue" element={<QueueScreen />} />
             <Route path="taste" element={<Placeholder title="Taste" />} />
             <Route path="settings" element={<Placeholder title="Settings" />} />
             <Route path="inbox" element={<InboxScreen />} />
