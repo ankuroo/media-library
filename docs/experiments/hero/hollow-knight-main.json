@@ -1,0 +1,45 @@
+{
+  "name": "hollow-knight-main",
+  "source": "https://media.rawg.io/media/games/4cf/4cfc6b7f1850590a4634b08bfab308ab.jpg",
+  "original": "1280x720",
+  "working": "480x270",
+  "settings": {
+    "k5": {
+      "file": "hollow-knight-main-k5.svg",
+      "bytes": 10380,
+      "gzip": 4225,
+      "paths": 48
+    },
+    "k7": {
+      "file": "hollow-knight-main-k7.svg",
+      "bytes": 13620,
+      "gzip": 5477,
+      "paths": 70
+    },
+    "k9": {
+      "file": "hollow-knight-main-k9.svg",
+      "bytes": 17958,
+      "gzip": 6941,
+      "paths": 108
+    }
+  },
+  "palette": [
+    {
+      "hex": "#040309",
+      "share": 29.5
+    },
+    {
+      "hex": "#201c47",
+      "share": 20.8
+    },
+    {
+      "hex": "#3e3d66",
+      "share": 12.3
+    },
+    {
+      "hex": "#c195ac",
+      "share": 6.9
+    }
+  ],
+  "ms": 2113
+}

@@ -1,0 +1,45 @@
+{
+  "name": "rdr2-main-w960",
+  "source": "https://media.rawg.io/media/games/511/5118aff5091cb3efec399c808f8c598f.jpg",
+  "original": "3840x2160",
+  "working": "960x540",
+  "settings": {
+    "k5": {
+      "file": "rdr2-main-w960-k5.svg",
+      "bytes": 32337,
+      "gzip": 13014,
+      "paths": 53
+    },
+    "k7": {
+      "file": "rdr2-main-w960-k7.svg",
+      "bytes": 34955,
+      "gzip": 14012,
+      "paths": 70
+    },
+    "k9": {
+      "file": "rdr2-main-w960-k9.svg",
+      "bytes": 38016,
+      "gzip": 15468,
+      "paths": 86
+    }
+  },
+  "palette": [
+    {
+      "hex": "#bb0c17",
+      "share": 59.5
+    },
+    {
+      "hex": "#fca404",
+      "share": 14.1
+    },
+    {
+      "hex": "#e4571c",
+      "share": 1.8
+    },
+    {
+      "hex": "#5f0d0f",
+      "share": 3.2
+    }
+  ],
+  "ms": 7991
+}

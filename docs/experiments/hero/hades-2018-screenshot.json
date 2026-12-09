@@ -1,0 +1,45 @@
+{
+  "name": "hades-2018-screenshot",
+  "source": "https://media.rawg.io/media/screenshots/256/2565225aa66cb2d213315135da2279e0.jpg",
+  "original": "1920x1080",
+  "working": "480x270",
+  "settings": {
+    "k5": {
+      "file": "hades-2018-screenshot-k5.svg",
+      "bytes": 12880,
+      "gzip": 5115,
+      "paths": 58
+    },
+    "k7": {
+      "file": "hades-2018-screenshot-k7.svg",
+      "bytes": 15134,
+      "gzip": 5970,
+      "paths": 77
+    },
+    "k9": {
+      "file": "hades-2018-screenshot-k9.svg",
+      "bytes": 16857,
+      "gzip": 6582,
+      "paths": 93
+    }
+  },
+  "palette": [
+    {
+      "hex": "#20191a",
+      "share": 27.7
+    },
+    {
+      "hex": "#d7d76b",
+      "share": 3.6
+    },
+    {
+      "hex": "#b9886d",
+      "share": 13.1
+    },
+    {
+      "hex": "#9e965a",
+      "share": 7.2
+    }
+  ],
+  "ms": 2340
+}

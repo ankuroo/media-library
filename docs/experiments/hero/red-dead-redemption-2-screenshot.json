@@ -1,0 +1,45 @@
+{
+  "name": "red-dead-redemption-2-screenshot",
+  "source": "https://media.rawg.io/media/screenshots/f3d/f3d6c0eaf1db2bdbb44ad84f15e43f4f.jpg",
+  "original": "2560x1440",
+  "working": "480x270",
+  "settings": {
+    "k5": {
+      "file": "red-dead-redemption-2-screenshot-k5.svg",
+      "bytes": 15472,
+      "gzip": 6240,
+      "paths": 63
+    },
+    "k7": {
+      "file": "red-dead-redemption-2-screenshot-k7.svg",
+      "bytes": 20296,
+      "gzip": 7983,
+      "paths": 105
+    },
+    "k9": {
+      "file": "red-dead-redemption-2-screenshot-k9.svg",
+      "bytes": 24506,
+      "gzip": 9566,
+      "paths": 130
+    }
+  },
+  "palette": [
+    {
+      "hex": "#f0e6cb",
+      "share": 23.1
+    },
+    {
+      "hex": "#cbbba0",
+      "share": 19
+    },
+    {
+      "hex": "#80694e",
+      "share": 11.6
+    },
+    {
+      "hex": "#554634",
+      "share": 9.7
+    }
+  ],
+  "ms": 3038
+}
