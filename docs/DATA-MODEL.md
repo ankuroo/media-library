@@ -1,0 +1,99 @@
+# Data model
+
+Matches section 3 of the spec. Types first (used by the local adapter), then the later Supabase schema.
+
+## TypeScript types
+
+```ts
+export type MediaType = "book" | "film" | "tv" | "game"; // only "book" in v1
+export type Ownership = "inbox" | "wishlist" | "owned" | "borrowed" | "passed";
+export type ReadStatus = "unread" | "in_progress" | "finished" | "dropped";
+export type MatchStatus = "matched" | "unverified" | "pending";
+export type Form = "novel" | "novella" | "short_story" | "collection" | "web_serial";
+export type TrackMode = "each_story" | "one_book";
+
+export interface Item {
+  id: string;                 // uuid
+  type: MediaType;
+  title: string;
+  creator: string;
+  genre?: string;             // open list, written later
+  tone?: string;              // gothic, uneasy, tense, epic, dreamlike, bleak, playful ...
+  ownership: Ownership;
+  status: ReadStatus;
+  rating?: number;            // 1..5
+  started_at?: string;        // ISO date
+  finished_at?: string;       // required when status becomes finished (today by default)
+  added_at: string;
+  tags: string[];
+  notes?: string;
+  source?: string;            // scan | search | manual | share | recommendation | ...
+  recommended_by?: string;
+  match_status: MatchStatus;
+  form?: Form;
+  parent_id?: string;         // collection container; ownership inherited from it
+  track_mode?: TrackMode;     // on containers only
+  contents_count?: number;    // approximate
+  url?: string;
+  length?: string;
+  passed_reason?: string;
+  details: Record<string, unknown>; // isbn, series, position, pages, publisher ...
+  updated_at: string;         // latest edit wins
+}
+
+export interface Reflection { id: string; item_id: string; worked: string[]; didnt: string[]; note?: string; created_at: string }
+export interface QueueEntry { item_id: string; position: number; reason?: string }
+export interface TasteProfile { summary: string; refreshed_at: string; based_on_ratings: number }
+export interface PendingScan { id: string; isbn: string; captured_at: string }
+export interface Highlight { id: string; item_id: string; title: string; note?: string }
+export interface Settings { theme: "light" | "system" | "dark"; dark_style: "slate" | "oled"; ai_provider?: string; ai_model?: string; last_exported_at?: string }
+```
+
+Derived values (never stored): collection progress (read of total), "finished" for a collection (everything in it finished), look of a cover.
+
+## Repository interface
+
+All screens use this. Phase 1 implements it over IndexedDB; phase 6 adds a Supabase adapter and a sync layer.
+
+```ts
+export interface Repository {
+  listItems(filter?: Partial<Pick<Item, "ownership" | "status" | "parent_id">>): Promise<Item[]>;
+  getItem(id: string): Promise<Item | undefined>;
+  saveItem(item: Item): Promise<void>;          // sets updated_at
+  deleteItem(id: string): Promise<void>;
+  getQueue(): Promise<QueueEntry[]>;
+  saveQueue(entries: QueueEntry[]): Promise<void>;
+  saveReflection(r: Reflection): Promise<void>;
+  exportAll(): Promise<string>;                 // full JSON
+  importAll(json: string): Promise<void>;       // validate before replacing
+}
+```
+
+## Supabase schema (phase 6 only, do not build earlier)
+
+```sql
+create table items (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id),
+  type text not null default 'book',
+  title text not null,
+  creator text not null default '',
+  genre text, tone text,
+  ownership text not null default 'inbox',
+  status text not null default 'unread',
+  rating smallint check (rating between 1 and 5),
+  started_at date, finished_at date,
+  added_at timestamptz not null default now(),
+  tags text[] not null default '{}',
+  notes text, source text, recommended_by text,
+  match_status text not null default 'matched',
+  form text, parent_id uuid references items(id) on delete set null,
+  track_mode text, contents_count int, url text, length text, passed_reason text,
+  details jsonb not null default '{}',
+  updated_at timestamptz not null default now()
+);
+alter table items enable row level security;
+create policy "own items" on items for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+-- Repeat the same user_id and row-level security pattern for: reflections, queue,
+-- taste_profile, pending_scans, highlights, settings.
+```

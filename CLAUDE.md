@@ -1,0 +1,48 @@
+# Media Library Curator: instructions for Claude Code
+
+Read `README.md`, then the two PDFs in `docs/`. The spec and design are approved and are the source of truth. If this file and a PDF disagree, stop and ask.
+
+## What this is
+A single-user personal media library (books only in v1) that replaces a chat-based book curator. It tracks books, backlog, wishlist and an Inbox of maybes, and uses the owner's own AI key for reflection and recommendations. The schema is generic so films, TV and games can be added later.
+
+## Stack (decided)
+- React + Vite + TypeScript, with a PWA plugin. Installable, Android first, offline shell.
+- Phases 1 to 5 are local-first: data in IndexedDB (use Dexie or `idb`) behind a data-layer interface. No backend.
+- Phase 6 adds Supabase (Postgres, Google sign-in, row-level security) as a second adapter, with a one-time upload of local data. Do not build Supabase code before phase 6.
+- Hosting: Cloudflare Pages at library.jotunnheim.cloud. The repo connects to Pages; every push to main deploys.
+- Metadata: Open Library first, Google Books as fallback, behind an adapter interface so TMDB or IGDB can be added later.
+- ISBN scanning: native `BarcodeDetector` on Chrome Android, a fallback library, then manual entry. Needs HTTPS.
+- AI: the user's own API key, stored on the device, provider-agnostic (Gemini free tier first). Calls go straight from the browser. Runs only when the user taps an action, never in the background. Include a paste-into-chat fallback.
+
+## Architecture rules
+1. All data access goes through one `Repository` interface (see `docs/DATA-MODEL.md`). Screens never touch IndexedDB or Supabase directly.
+2. Ownership (inbox, wishlist, owned, borrowed, passed) and reading status (unread, in_progress, finished, dropped) are separate fields.
+3. Collections: a container (the book you own) holds contents (the works inside). Ownership lives on the container. Progress is derived, never stored. Two modes: each_story and one_book.
+4. Writes while offline are never lost. Pending ISBN scans and unverified titles resolve when online.
+5. Marking a book finished records `finished_at` (and `started_at` where known). A yearly Wrapped summary is a later idea that depends on these.
+6. JSON export and import ship in phase 1. Local-only data is lost if the browser data is cleared, so remind the user to export.
+7. Never commit secrets. API keys live on the device or in environment variables, never in the repo.
+
+## Design rules (see the Design PDF and `prototype/index.html`)
+- Quiet, professional, rounded. The reference app informs the feel; this app is quieter and more muted than it.
+- Everything is a design token. Light, Dark (slate) and Dark (true black, OLED) are token sets, not separate designs. Theme: Light, System or Dark; dark style: Slate or True black.
+- Tokens: light canvas #F5F2EE, surface #FCFBF9, ink #2B2B2B, hairline #DDD6CB. Slate canvas gap #181B20, tile #20242B, surface #2E2E2E, text #F1F4FA. OLED canvas #000000, surface #141414, text #EEF1F6, hairline #2A2A2A. Pastels, same in every theme: peach #EBC39B, blue #9AB3D1, green #A9C8A4, lavender #CBBBD9, coral #D68989.
+- Meaning by colour: wishlist lavender, owned blue, in progress peach, finished green, dropped coral. Never colour alone: always a label or icon.
+- Type: a serif (Lora) for titles and the user's notes, a monospace (JetBrains Mono) for labels, dates and numbers. Long text is never monospace.
+- Outlines and the 3 to 4px tactile lower edge on cards and key buttons only.
+- Five tabs: Library, Queue, (raised Scan button), Taste, Settings. The Inbox is a pinned card on the Library.
+- Covers are generated, never fetched: genre picks a motif, tone adds one detail, author picks the colour family, title picks the accent and mirrors the shape. Deterministic. The motifs in the prototype are placeholders; the full genre list and final motifs come later.
+- AVOID: faux-vintage textures, neon, glows, heavy shadows, game-style badges, streak pressure, cute copy.
+
+## Working agreements
+- Work phase by phase from `docs/PHASE-1.md`. Small commits with clear messages. Run the app and check it in a browser before saying a task is done.
+- Test the data layer and the collection and derived-progress logic with unit tests.
+- Keep the prototype's behaviour as the reference for interactions. Rebuild it properly; do not copy its code wholesale.
+- Do not add features beyond the spec. Put new ideas in `docs/IDEAS.md`.
+- When something in the spec is unclear or blocked, ask rather than guess.
+
+## Open items (resolve during the build)
+- Full genre list and final cover motifs (examples only so far).
+- Whether the chosen AI provider accepts browser calls (Gemini should).
+- How biometric unlock is built in phase 6 (Google sign-in plus a device biometric check; Supabase has no passkey login of its own).
+- Real statuses and ratings for the owner's 15 seed books, needed at import.
