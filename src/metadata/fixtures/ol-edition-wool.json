@@ -1,0 +1,17 @@
+{
+ "key": "/books/OL25443357M",
+ "title": "Wool",
+ "publishers": [
+  "Simon & Schuster"
+ ],
+ "number_of_pages": 508,
+ "isbn_13": [
+  "9781476733951"
+ ],
+ "works": [
+  {
+   "key": "/works/OL16800608W"
+  }
+ ],
+ "publish_date": "2013"
+}
