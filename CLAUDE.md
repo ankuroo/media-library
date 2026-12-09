@@ -34,11 +34,16 @@ A single-user personal media library (books first, then games, then films and TV
 - Book covers are generated, never fetched: genre picks a motif, tone adds one detail, author picks the colour family, title picks the accent and mirrors the shape. Deterministic. The motifs in the prototype are placeholders; the full genre list and final motifs come later.
 - AVOID: faux-vintage textures, neon, glows, heavy shadows, game-style badges, streak pressure, cute copy.
 
-## Games (spec 2.2 to 2.5, phase 3a, before films and TV)
+## Games (spec 2.2 to 2.8, phase 3a, before films and TV)
 - Same data layer and status values; labels change (Unplayed, Playing). Platforms: PlayStation, PC, Steam Deck, Switch. Hours played optional; subscriptions not tracked. One Library with a Books/Games switcher. No barcode scanning.
 - Each game detail page is themed from the game's artwork: base plus three accents, extracted once and stored in `details.palette`. Accents lightened and contrast-checked; text neutrals stay fixed; light, dark and true-black treatments differ. Generated fallback when no art.
-- Game hero image, three options per game: Original, Converted (default), Your own. Converted = edge-preserving smooth, about 5 to 7 flat colours, speckle removed, regions traced as simplified polygons, stored as a small SVG (about 15 to 30 KB) with the palette. Colour count and simplification are tunable per game. Bottom of the hero fades into the page. Averaged-triangle rendering was tried and dropped. Real RAWG images are for games only; book covers stay generated.
+- Game hero image, five options per game: Original, Converted (default), Shapes, Poster, Your own, chosen in the Look sheet (opened from the game page menu, together with the palette). Converted = edge-preserving smooth, about 5 to 7 flat colours, speckle removed, regions traced as simplified polygons, stored as a small SVG. Shapes (about 300 rectangles) and Poster (about 50 mixed shapes) are drawn on first choice and stored. The hero runs to the top of the screen and fades into the page; game covers in rows show the hero art. Book covers stay generated.
 - Check at build time: RAWG image terms (whether Original may be shown and cached), whether pixels can be read on the device or a Cloudflare function is needed, and tune the Converted look on real artwork.
+
+## Library layout (spec 2.6 to 2.8)
+- The Library header is kept short: the Books/Games switch carries the counts, search is a button beside the title, the Inbox card is one slim row.
+- List or Grid, chosen with buttons beside the title and remembered separately for Books and Games. No Settings row for it. Grid is three covers across with a title and a status label under each (never colour alone), a thin progress bar on anything in progress and a tally on collections. The Reading now card appears in List only.
+- The reading calendar has no streak.
 
 ## Working agreements
 - Work phase by phase from `docs/PHASE-1.md`. Small commits with clear messages. Run the app and check it in a browser before saying a task is done.
