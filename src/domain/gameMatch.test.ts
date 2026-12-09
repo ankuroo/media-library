@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Item } from "../data/types";
 import type { GameMatch } from "../metadata/games";
-import { applyGameMatch, blankGame, findGameDuplicate, gameMatchToItem, withGeneratedPalette } from "./gameMatch";
+import { applyGameMatch, blankGame, findGameDuplicate, gameMatchToItem, gamesToAutoMatch, pickAutoMatch, withGeneratedPalette } from "./gameMatch";
 
 const hk: GameMatch = {
   source: "rawg",
@@ -63,5 +63,19 @@ describe("game matches", () => {
     const typed = { ...g, id: "g3", title: "Celeste", details: {} };
     expect(findGameDuplicate([typed], { title: "Hades" })).toBeUndefined();
     expect(findGameDuplicate([{ ...typed, details: { wikidata_id: "Q1" } }], { title: "Other", wikidata_id: "Q1" })?.id).toBe("g3");
+  });
+
+  it("fills a quick add by itself only when one result has its title", () => {
+    const m = (title: string, id: number): GameMatch => ({ ...hk, title, rawg_id: id });
+    expect(pickAutoMatch("hollow knight", [m("Hollow Knight", 1), m("Hollow Knight: Silksong", 2)])?.rawg_id).toBe(1);
+    expect(pickAutoMatch("Witness", [m("The Witness", 3)])?.rawg_id).toBe(3);
+    expect(pickAutoMatch("Prey", [m("Prey", 4), m("Prey", 5)])).toBeUndefined(); // 2006 and 2017
+    expect(pickAutoMatch("Hollow", [m("Hollow Knight", 1)])).toBeUndefined();
+  });
+
+  it("lists quick-added games waiting for details, oldest first, not passed ones", () => {
+    const g = (id: string, added_at: string, extra: Partial<Item> = {}): Item => ({ ...blankGame(id), title: id, added_at, match_status: "unverified", ...extra });
+    const items = [g("b", "2026-12-02"), g("a", "2026-12-01"), g("p", "2026-11-01", { ownership: "passed" }), g("m", "2026-11-01", { match_status: "matched" }), { ...g("book", "2026-11-01"), type: "book" as const }];
+    expect(gamesToAutoMatch(items).map((i) => i.id)).toEqual(["a", "b"]);
   });
 });

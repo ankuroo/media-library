@@ -8,7 +8,7 @@ import { Sheet } from "./Sheet";
 const KIND = { finished: "Finished", dropped: "Dropped" } as const;
 const heading = (r: Reflection) => `${r.kind ? KIND[r.kind] : "Reflection"}, ${shortDate(r.created_at.slice(0, 10))}`;
 
-function EditSheet({ r, onClose }: { r: Reflection; onClose: () => void }) {
+function EditSheet({ r, type, onClose }: { r: Reflection; type: string; onClose: () => void }) {
   const [worked, setWorked] = useState(r.worked);
   const [didnt, setDidnt] = useState(r.didnt);
   const [note, setNote] = useState(r.note ?? "");
@@ -18,7 +18,7 @@ function EditSheet({ r, onClose }: { r: Reflection; onClose: () => void }) {
       <h2 className="h2" style={{ marginTop: 4 }}>
         {heading(r)}
       </h2>
-      <ReflectionAnswers kind={r.kind ?? "finished"} worked={worked} didnt={didnt} note={note} onWorked={setWorked} onDidnt={setDidnt} onNote={setNote} />
+      <ReflectionAnswers type={type} kind={r.kind ?? "finished"} worked={worked} didnt={didnt} note={note} onWorked={setWorked} onDidnt={setDidnt} onNote={setNote} />
       <div style={{ display: "flex", gap: 12, marginTop: 20 }}>
         <button
           type="button"
@@ -40,7 +40,7 @@ function EditSheet({ r, onClose }: { r: Reflection; onClose: () => void }) {
 }
 
 /** Reflections before the latest one (a drop then a finish, a reread), newest first. */
-export function EarlierReflections({ reflections }: { reflections: Reflection[] }) {
+export function EarlierReflections({ reflections, type }: { reflections: Reflection[]; type: string }) {
   const [editing, setEditing] = useState<Reflection | null>(null);
   const earlier = reflections.slice(0, -1).reverse();
   if (!earlier.length) return null;
@@ -82,7 +82,7 @@ export function EarlierReflections({ reflections }: { reflections: Reflection[] 
           </button>
         ))}
       </div>
-      {editing && <EditSheet r={editing} onClose={() => setEditing(null)} />}
+      {editing && <EditSheet r={editing} type={type} onClose={() => setEditing(null)} />}
     </section>
   );
 }

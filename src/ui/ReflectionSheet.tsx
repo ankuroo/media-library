@@ -6,6 +6,15 @@ import { Sheet } from "./Sheet";
 
 export const WORKED = ["Pacing", "Prose", "Characters", "Ideas", "Ending", "Atmosphere"];
 export const DIDNT = ["Pacing", "Prose", "Characters", "Ideas", "Ending", "Loose ends"];
+/** Games have their own answers (approved 9 December 2026). */
+export const GAME_WORKED = ["Gameplay", "Story", "World", "Art", "Music", "Challenge"];
+export const GAME_DIDNT = ["Gameplay", "Story", "Pacing", "Difficulty", "Length", "Ending"];
+
+/** The answers offered for a type, plus any saved answer no longer on the list, so nothing is hidden. */
+export function answerLists(type: string, worked: string[] = [], didnt: string[] = []): { worked: string[]; didnt: string[] } {
+  const [w, d] = type === "game" ? [GAME_WORKED, GAME_DIDNT] : [WORKED, DIDNT];
+  return { worked: [...w, ...worked.filter((x) => !w.includes(x))], didnt: [...d, ...didnt.filter((x) => !d.includes(x))] };
+}
 
 export interface ReflectionResult {
   rating?: number;
@@ -29,6 +38,7 @@ function toggle(list: string[], v: string) {
 
 /** What worked, what did not and a line of why: shared by the finish, drop and edit sheets. */
 export function ReflectionAnswers({
+  type,
   kind,
   worked,
   didnt,
@@ -37,6 +47,7 @@ export function ReflectionAnswers({
   onDidnt,
   onNote,
 }: {
+  type: string;
   kind: "finished" | "dropped";
   worked: string[];
   didnt: string[];
@@ -45,11 +56,13 @@ export function ReflectionAnswers({
   onDidnt: (v: string[]) => void;
   onNote: (v: string) => void;
 }) {
+  // The lists keep the answers saved when the sheet opened, so ticking one off does not hide it.
+  const [lists] = useState(() => answerLists(type, worked, didnt));
   return (
     <>
       <p className="label section-label">{kind === "finished" ? "What worked" : "Anything that worked"}</p>
       <div className="chips chips--wrap">
-        {WORKED.map((w) => (
+        {lists.worked.map((w) => (
           <button key={w} type="button" className="chip chip--good" aria-pressed={worked.includes(w)} onClick={() => onWorked(toggle(worked, w))}>
             {w}
           </button>
@@ -58,7 +71,7 @@ export function ReflectionAnswers({
 
       <p className="label section-label">{kind === "finished" ? "What did not" : "What lost you"}</p>
       <div className="chips chips--wrap">
-        {DIDNT.map((w) => (
+        {lists.didnt.map((w) => (
           <button key={w} type="button" className="chip chip--bad" aria-pressed={didnt.includes(w)} onClick={() => onDidnt(toggle(didnt, w))}>
             {w}
           </button>
@@ -107,7 +120,7 @@ export function ReflectionSheet({ item, kind, existing, onSave, onClose }: Props
       <p className="label section-label">{kind === "finished" ? "How was it?" : "Your rating, if any"}</p>
       <Rating value={rating} onChange={setRating} />
 
-      <ReflectionAnswers kind={kind} worked={worked} didnt={didnt} note={note} onWorked={setWorked} onDidnt={setDidnt} onNote={setNote} />
+      <ReflectionAnswers type={item.type} kind={kind} worked={worked} didnt={didnt} note={note} onWorked={setWorked} onDidnt={setDidnt} onNote={setNote} />
 
       <div style={{ display: "flex", gap: 12 }}>
         <label className="field" style={{ flex: 1 }}>

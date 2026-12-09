@@ -149,3 +149,35 @@ describe("Shapes and Poster heroes", () => {
     expect(await drawHeroStyle("s2", "shapes")).toBe(false);
   });
 });
+
+describe("auto-matching quick-added games", () => {
+  beforeEach(() => vi.stubGlobal("navigator", { onLine: true }));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("fills in a game whose title has one clear match, and leaves the rest", async () => {
+    const { autoMatchGames } = await import("./useGameAutoMatch");
+    await repo.saveSettings({ rawg_key: undefined });
+    vi.stubGlobal("fetch", async () => json(hollow)); // Wikidata: Hollow Knight, Hollow Knight: Silksong
+    // Games from the tests above share the database; a game already called Hollow Knight would (rightly) block the match.
+    for (const i of await repo.listItems()) await repo.deleteItem(i.id);
+    const quick = (id: string, title: string): Item => ({ ...blankGame(id), title, match_status: "unverified", ownership: "inbox" });
+    await repo.saveItem({ ...quick("q1", "hollow knight"), notes: "from Sam" });
+    await repo.saveItem(quick("q2", "Hollow")); // no exact title
+    const ids = await autoMatchGames();
+    expect(ids).toEqual(["q1"]);
+    const q1 = (await repo.getItem("q1"))!;
+    expect(q1).toMatchObject({ title: "Hollow Knight", match_status: "matched", notes: "from Sam", ownership: "inbox" });
+    expect(q1.details.wikidata_id).toBe("Q29300592");
+    expect((await repo.getItem("q2"))!.match_status).toBe("unverified");
+
+    // A second copy of a game already in the library is left for you.
+    await repo.saveItem(quick("q4", "Hollow Knight"));
+    expect(await autoMatchGames()).toEqual([]);
+    expect((await repo.getItem("q4"))!.match_status).toBe("unverified");
+
+    // Offline: nothing is tried.
+    await repo.saveItem(quick("q3", "hollow knight silksong"));
+    vi.stubGlobal("navigator", { onLine: false });
+    expect(await autoMatchGames()).toEqual([]);
+  });
+});

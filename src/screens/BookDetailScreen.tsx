@@ -341,7 +341,7 @@ export function BookDetailScreen() {
         )}
       </div>
 
-      {reflections && <EarlierReflections reflections={reflections} />}
+      {reflections && <EarlierReflections reflections={reflections} type={item.type} />}
 
       <AboutBook item={item} />
 

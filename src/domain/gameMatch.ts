@@ -99,3 +99,20 @@ export function findGameDuplicate(items: Item[], m: Pick<GameMatch, "title"> & P
     games.find((i) => norm(i.title) === norm(m.title))
   );
 }
+
+/**
+ * The match to fill in a quick-added game by itself, without asking: only when exactly one
+ * result has the title as typed (ignoring case, punctuation and a leading "The"). Two games
+ * with that title (a remake, say) or none: it waits for you to pick.
+ */
+export function pickAutoMatch(title: string, results: GameMatch[]): GameMatch | undefined {
+  const exact = results.filter((m) => norm(m.title) === norm(title));
+  return exact.length === 1 ? exact[0] : undefined;
+}
+
+/** Quick-added games still waiting for details, oldest first. Passed games are left alone. */
+export function gamesToAutoMatch(items: Item[]): Item[] {
+  return items
+    .filter((i) => i.type === "game" && i.match_status === "unverified" && i.ownership !== "passed" && i.title.trim())
+    .sort((a, b) => a.added_at.localeCompare(b.added_at));
+}
