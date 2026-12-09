@@ -55,9 +55,24 @@ function fromDoc(d: SearchDoc): BookMatch {
   };
 }
 
+/** Open Library descriptions are loose Markdown, often with a source footnote. Plain text only. */
+export function plainDescription(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  const text = raw
+    .replace(/\r\n/g, "\n")
+    .split(/\n-{3,}\s*\n|\n\[\d+\]:/)[0] // drop "----" separated extras and link definitions
+    .replace(/\(\[[^\]]*\]\[\d+\]\)/g, "") // ([source][1])
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1") // [text](url)
+    .replace(/\[([^\]]+)\]\[\d+\]/g, "$1") // [text][1]
+    .replace(/(\*\*|__)(.+?)\1/g, "$2")
+    .replace(/(^|[^\w*])[*_]([^*_\n]+)[*_](?=[^\w*]|$)/g, "$1$2")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  return text || undefined;
+}
+
 function descriptionOf(w: Work | null): string | undefined {
-  const d = typeof w?.description === "string" ? w.description : w?.description?.value;
-  return d?.replace(/\r\n/g, "\n").trim() || undefined;
+  return plainDescription(typeof w?.description === "string" ? w.description : w?.description?.value);
 }
 
 export class OpenLibrary implements MetadataSource {

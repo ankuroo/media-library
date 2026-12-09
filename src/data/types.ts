@@ -25,6 +25,13 @@ export interface BookDetails {
   pages?: number;
   pages_read?: number;
   publisher?: string;
+  /** From the catalogue (phase 2). */
+  description?: string;
+  subjects?: string[];
+  first_published?: number;
+  openlibrary_work?: string;
+  openlibrary_edition?: string;
+  google_books_id?: string;
   /** Development seed data only. */
   example?: boolean;
   [key: string]: unknown;

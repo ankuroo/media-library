@@ -9,6 +9,7 @@ import { drop, finish, markUnread, setPagesRead, startReading } from "../domain/
 import { bookPath } from "../ui/BookRow";
 import { Cover } from "../ui/Cover";
 import { Icon } from "../ui/Icon";
+import { AboutBook } from "../ui/AboutBook";
 import { applyFields, fieldsFrom, ItemForm } from "../ui/ItemForm";
 import { ItemPills } from "../ui/ItemPills";
 import { LookSheet } from "../ui/LookSheet";
@@ -21,7 +22,7 @@ import { CollectionScreen } from "./CollectionScreen";
 
 /** Where a book came from, in words. "manual" is the default and not worth showing. */
 export function sourceText(source?: string): string | undefined {
-  if (!source || source === "manual" || source === "quick") return undefined;
+  if (!source || ["manual", "quick", "search", "scan"].includes(source)) return undefined;
   return source.charAt(0).toUpperCase() + source.slice(1);
 }
 
@@ -319,6 +320,8 @@ export function BookDetailScreen() {
           </p>
         )}
       </div>
+
+      <AboutBook item={item} />
 
       {(sourceText(item.source) || item.recommended_by) && (
         <p className="note" style={{ marginTop: 14 }}>

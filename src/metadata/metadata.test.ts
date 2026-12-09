@@ -9,7 +9,7 @@ import olWorkWool from "./fixtures/ol-work-wool.json";
 import { GoogleBooks } from "./googleBooks";
 import { cleanIsbn, toIsbn13 } from "./isbn";
 import { Lookup } from "./lookup";
-import { OpenLibrary } from "./openLibrary";
+import { OpenLibrary, plainDescription } from "./openLibrary";
 import { cleanSubjects } from "./subjects";
 import { LookupError, type Fetcher } from "./types";
 
@@ -147,5 +147,14 @@ describe("Lookup", () => {
     await l.search("Wool  howey");
     await l.search("wool howey");
     expect(ol.calls).toHaveLength(1);
+  });
+});
+
+describe("plainDescription", () => {
+  it("strips Open Library's Markdown and footnotes", () => {
+    const raw =
+      "**From the *New York Times* bestselling author of _Jonathan Strange_**, a novel.\r\n\r\nSee [the site](https://x.y) ([source][1])\r\n\r\n----------\r\nContains: Book 1\r\n\r\n[1]: https://example.com";
+    expect(plainDescription(raw)).toBe("From the New York Times bestselling author of Jonathan Strange, a novel.\n\nSee the site");
+    expect(plainDescription("  ")).toBeUndefined();
   });
 });
