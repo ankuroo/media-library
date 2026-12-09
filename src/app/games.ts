@@ -7,7 +7,8 @@ import type { Item } from "../data/types";
 import { heroOf } from "../domain/games";
 import { applyGameMatch, withGeneratedPalette } from "../domain/gameMatch";
 import { CHOSEN, generatedPalette, paletteFromClusters } from "../domain/palette";
-import { convertImage } from "../hero";
+import { convertImage, drawShapeHero } from "../hero";
+import type { ShapeStyle } from "../hero/shapes";
 import { GameLookupError, type GameLookupFailure, type GameMatch } from "../metadata/games";
 import { Rawg } from "../metadata/rawg";
 import { Wikidata } from "../metadata/wikidata";
@@ -78,14 +79,41 @@ export async function readGameArt(id: string, opts: { source?: string; colours?:
     const latest = (await repo.getItem(id)) ?? item;
     // Retuning the look keeps the palette; a new source image brings its own.
     const keepPalette = !opts.source && !opts.fresh && (fromYours || (!!fromArt && fromArt === source));
+    const was = heroOf(latest);
+    // Shapes and Poster belong to the image they were drawn from: a new image redraws them.
+    const sameArt = was.art_source === source;
+    const { shapes_svg, poster_svg, ...rest } = was;
+    const kept = sameArt ? { ...(shapes_svg ? { shapes_svg } : {}), ...(poster_svg ? { poster_svg } : {}) } : {};
     await repo.saveItem({
       ...latest,
       details: {
         ...latest.details,
         palette: keepPalette ? latest.details.palette : paletteFromClusters(c.clusters, source),
-        hero: { ...heroOf(latest), svg: c.svg, colours, simplify },
+        hero: { ...rest, ...kept, svg: c.svg, art_source: source, colours, simplify },
       },
     });
+    if (!sameArt && (was.mode === "shapes" || was.mode === "poster")) void drawHeroStyle(id, was.mode);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Draws the Shapes or Poster hero from the game's art, once: the result is stored. Takes a few
+ * seconds in the worker. Returns false if there is no art or it cannot be read.
+ */
+export async function drawHeroStyle(id: string, style: ShapeStyle): Promise<boolean> {
+  const item = await repo.getItem(id);
+  if (!item || item.type !== "game") return false;
+  const source = heroOf(item).art_source ?? item.details.image_url;
+  if (!source) return false;
+  try {
+    const svg = await drawShapeHero(source, style);
+    const latest = (await repo.getItem(id)) ?? item;
+    const hero = heroOf(latest);
+    if ((hero.art_source ?? latest.details.image_url) !== source) return false; // the art changed meanwhile
+    await repo.saveItem({ ...latest, details: { ...latest.details, hero: { ...hero, [`${style}_svg`]: svg } } });
     return true;
   } catch {
     return false;

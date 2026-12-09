@@ -107,7 +107,7 @@ interface GameDetails {
   time_to_beat?: number;      // RAWG average playtime, hours
   released?: number; available_on?: string[]; image_url?: string; screenshots?: string[]; description?: string;
   palette?: { base: string; accents: [string, string, string]; source_image_id?: string; generated?: boolean };
-  hero?: { mode: "original" | "converted" | "own"; svg?: string; own_svg?: string /* device only */; own_palette?: Palette; colours: number; simplify: number };
+  hero?: { mode: "original" | "converted" | "own" | "shapes" | "poster"; svg?: string; art_source?: string; own_svg?: string /* device only */; own_palette?: Palette; shapes_svg?: string; poster_svg?: string; colours: number; simplify: number };
 }
 ```
 

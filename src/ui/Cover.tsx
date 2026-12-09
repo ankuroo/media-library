@@ -17,10 +17,11 @@ interface Props extends CoverInput {
   art?: boolean;
 }
 
-/** The Converted art a game's cover shows: your own image if the hero uses it, else the artwork's. */
+/** The art a game's cover shows: the hero's look (your own image, Shapes or Poster) when it has one, else Converted. */
 export function gameCoverSvg(type: string | undefined, hero: GameHero | undefined): string | undefined {
   if (type !== "game" || !hero) return undefined;
-  return (hero.mode === "own" && hero.own_svg) || hero.svg || undefined;
+  const chosen = { own: hero.own_svg, shapes: hero.shapes_svg, poster: hero.poster_svg }[hero.mode as "own" | "shapes" | "poster"];
+  return chosen || hero.svg || undefined;
 }
 
 /** A generated cover, or a game's Converted art. Decorative: the title is always shown as text next to it. */
