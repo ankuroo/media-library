@@ -1,6 +1,6 @@
 # Phase 3: reading calendar, Taste screen and the screens around them
 
-Status: approved 9 December 2026, with the suggested answers (see Decisions).
+Status: approved 9 December 2026, with the suggested answers (see Decisions). Built 9 December 2026; the manual check on the Pixel (task 7) is still to do.
 
 Goal: the app shows your reading back to you. A monthly calendar of the days you read, a Taste screen that holds it, and the remaining gaps in the Inbox, collections, queue and reflections closed. No AI yet: the taste paragraph and Suggest looks are phase 4.
 

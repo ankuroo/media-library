@@ -33,4 +33,4 @@ The example books exist only in development builds. They carry the `example` tag
 
 ## Status
 
-Design approved 9 December 2026. Phase 1 (local-first PWA) built; see `docs/PHASE-1.md`. Phase 2 (Open Library, Google Books fallback, ISBN scanning, share target) built; see `docs/PHASE-2.md`. Waiting on a check on a real phone.
+Design approved 9 December 2026. Phase 1 (local-first PWA) built; see `docs/PHASE-1.md`. Phase 2 (Open Library, Google Books fallback, ISBN scanning, share target) built; see `docs/PHASE-2.md`. Phase 3 (reading calendar, Taste screen, library filters, earlier reflections) built; see `docs/PHASE-3.md`. Waiting on a check on a real phone.

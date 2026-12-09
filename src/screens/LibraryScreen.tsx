@@ -198,7 +198,7 @@ export function LibraryScreen() {
 
           {view.readingNow && <ReadingNow entry={view.readingNow} />}
 
-          {view.sections.map((s) => (
+          {!empty && view.sections.map((s) => (
             <section key={s.title || "list"}>
               {s.title ? <p className="label section-label">{s.title}</p> : <div style={{ height: 12 }} />}
               {s.entries.length ? (
