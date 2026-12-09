@@ -47,6 +47,17 @@ export default defineConfig({
             handler: "CacheFirst",
             options: { cacheName: "barcode-reader", expiration: { maxEntries: 2 } },
           },
+          {
+            // Game artwork from RAWG: kept on the device once seen, so game pages work offline
+            // (spec 2.5). Always requested with CORS so the pixels stay readable. Clearable in Settings.
+            urlPattern: ({ url }) => url.hostname === "media.rawg.io",
+            handler: "CacheFirst",
+            options: {
+              cacheName: "rawg-images",
+              expiration: { maxEntries: 400 },
+              cacheableResponse: { statuses: [200] },
+            },
+          },
         ],
       },
     }),
