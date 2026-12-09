@@ -10,6 +10,7 @@
    "genres",
    "developers",
    "image",
+   "steam",
    "description"
   ]
  },
@@ -51,6 +52,10 @@
     "developers": {
      "type": "literal",
      "value": "Supergiant Games|Supergiant Games"
+    },
+    "steam": {
+     "type": "literal",
+     "value": "1145350"
     },
     "description": {
      "xml:lang": "en",
@@ -133,6 +138,10 @@
      "type": "literal",
      "value": ""
     },
+    "steam": {
+     "type": "literal",
+     "value": "755800"
+    },
     "description": {
      "xml:lang": "en",
      "type": "literal",
@@ -213,6 +222,10 @@
     "developers": {
      "type": "literal",
      "value": "Supergiant Games|Supergiant Games"
+    },
+    "steam": {
+     "type": "literal",
+     "value": "1145360"
     },
     "description": {
      "xml:lang": "en",

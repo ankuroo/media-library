@@ -18,6 +18,7 @@ import { ItemPills } from "../ui/ItemPills";
 import { LookSheet } from "../ui/LookSheet";
 import { PlatformPicker, StorePicker } from "../ui/PlatformPicker";
 import { Rating } from "../ui/Rating";
+import { steamAppId } from "../metadata/wikidata";
 import { RawgCredit } from "../ui/RawgCredit";
 import { ReflectionSheet, type ReflectionResult } from "../ui/ReflectionSheet";
 import { Segmented } from "../ui/Segmented";
@@ -343,6 +344,8 @@ export function GameDetailScreen({ item }: { item: Item }) {
   const close = () => setPanel(null);
   const save = (change: (i: Item) => Item) => updateItem(item.id, change);
   const d = item.details;
+  // Artwork from Steam (via the Wikidata backup) is credited while it is shown or its colours are used.
+  const steamApp = steamAppId(d.image_url) ?? steamAppId(d.palette?.source_image_id);
 
   const setHero = (mode: HeroMode) => {
     if (mode === "own" && !hero.own_svg) {
@@ -616,9 +619,9 @@ export function GameDetailScreen({ item }: { item: Item }) {
         </p>
       )}
 
-      {(d.rawg_id !== undefined || d.wikidata_id) && (
+      {(d.rawg_id !== undefined || d.wikidata_id || steamApp) && (
         <div style={{ marginTop: 18 }}>
-          <RawgCredit rawg={d.rawg_id !== undefined} wikidata={!!d.wikidata_id} />
+          <RawgCredit rawg={d.rawg_id !== undefined} wikidata={!!d.wikidata_id} steamApp={steamApp} />
         </div>
       )}
 

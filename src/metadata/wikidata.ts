@@ -1,13 +1,25 @@
 // The backup game lookup, for when RAWG cannot be used (no key yet, key refused, RAWG down).
 // Wikidata needs no key, answers browser calls (CORS), and its data is CC0. It has titles,
-// developers, years, platforms and genres for most games, but rarely artwork, so a game
-// matched here usually keeps its generated palette until it is matched on RAWG.
+// developers, years, platforms and genres for most games. Artwork comes from Steam when
+// Wikidata knows the game's Steam id (Steam's image addresses are fixed and readable from the
+// browser), else from Wikimedia Commons, which rarely has any.
 import { byPlatformOrder, GameLookupError, keepPlatform, shortPlatform, type GameMatch } from "./games";
 import type { Fetcher } from "./types";
 
 const SPARQL = "https://query.wikidata.org/sparql";
 const COMMONS_API = "https://commons.wikimedia.org/w/api.php";
 export const WIKIDATA_CREDIT_URL = "https://www.wikidata.org";
+
+const STEAM_ART = "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps";
+/** Steam's art for a game: the wide key art without the logo (hero and palette), then the store header and the portrait cover. */
+export function steamArt(appId: string): { image_url: string; screenshots: string[] } {
+  return { image_url: `${STEAM_ART}/${appId}/library_hero.jpg`, screenshots: [`${STEAM_ART}/${appId}/header.jpg`, `${STEAM_ART}/${appId}/library_600x900_2x.jpg`] };
+}
+
+/** The Steam app id in a Steam image address, if it is one. */
+export function steamAppId(url?: string): string | undefined {
+  return url?.match(/^https:\/\/[a-z.]+\.steamstatic\.com\/(?:store_item_assets\/)?steam\/apps\/(\d+)\//)?.[1];
+}
 
 /** Wikimedia asks browser clients to name themselves in this header, since User-Agent cannot be set. */
 const HEADERS = { Accept: "application/sparql-results+json", "Api-User-Agent": "MediaLibraryCurator/1.0 (personal library app)" };
@@ -29,7 +41,7 @@ export function searchQuery(q: string, limit = 10): string {
   const lang = (v: string) => `FILTER(LANG(${v}) IN ("en", "mul"))`;
   return `SELECT ?item (SAMPLE(?en) AS ?label_en) (SAMPLE(?mul) AS ?label_mul) (MIN(?ord) AS ?rank) (MIN(?date) AS ?released)
  (GROUP_CONCAT(DISTINCT ?platLabel; separator="|") AS ?platforms) (GROUP_CONCAT(DISTINCT ?genreLabel; separator="|") AS ?genres)
- (GROUP_CONCAT(DISTINCT ?devLabel; separator="|") AS ?developers) (SAMPLE(?img) AS ?image) (SAMPLE(?desc) AS ?description) WHERE {
+ (GROUP_CONCAT(DISTINCT ?devLabel; separator="|") AS ?developers) (SAMPLE(?img) AS ?image) (SAMPLE(?steamId) AS ?steam) (SAMPLE(?desc) AS ?description) WHERE {
   SERVICE wikibase:mwapi { bd:serviceParam wikibase:endpoint "www.wikidata.org"; wikibase:api "Search";
     mwapi:srsearch "${searchText(q)} haswbstatement:P31=Q7889"; mwapi:srlimit "${limit}".
     ?title wikibase:apiOutput mwapi:title. ?ord wikibase:apiOrdinal true. }
@@ -42,6 +54,7 @@ export function searchQuery(q: string, limit = 10): string {
   OPTIONAL { ?item wdt:P136 ?genre. ?genre rdfs:label ?genreLabel. ${lang("?genreLabel")} }
   OPTIONAL { ?item wdt:P178 ?dev. ?dev rdfs:label ?devLabel. ${lang("?devLabel")} }
   OPTIONAL { ?item wdt:P18 ?img. }
+  OPTIONAL { ?item wdt:P1733 ?steamId. }
 } GROUP BY ?item ORDER BY ?rank`;
 }
 
@@ -56,6 +69,7 @@ export interface WikidataRow {
   genres?: Cell;
   developers?: Cell;
   image?: Cell;
+  steam?: Cell;
   description?: Cell;
 }
 
@@ -70,6 +84,7 @@ export function fromWikidata(row: WikidataRow): GameMatch | null {
   if (!id || !/^Q\d+$/.test(id) || !title) return null;
   const year = row.released?.value ? Number(row.released.value.slice(0, 4)) : undefined;
   const file = row.image?.value ? decodeURIComponent(row.image.value.split("/Special:FilePath/").pop() ?? "") : "";
+  const steam = row.steam?.value && /^\d{1,9}$/.test(row.steam.value) ? steamArt(row.steam.value) : undefined;
   return {
     source: "wikidata",
     wikidata_id: id,
@@ -79,9 +94,9 @@ export function fromWikidata(row: WikidataRow): GameMatch | null {
     available_on: [...new Set(list(row.platforms).map(shortPlatform).filter(keepPlatform))].sort(byPlatformOrder),
     genres: list(row.genres),
     tags: [],
-    // The Commons file name; details() turns it into an image address.
-    image_url: file ? `commons:${file}` : undefined,
-    screenshots: [],
+    // Steam's art when the game is on Steam; else the Commons file name, which details() turns into an image address.
+    image_url: steam?.image_url ?? (file ? `commons:${file}` : undefined),
+    screenshots: steam?.screenshots ?? [],
     description: usefulDescription(row.description?.value),
   };
 }

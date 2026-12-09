@@ -1,6 +1,6 @@
 {
   "head" : {
-    "vars" : [ "item", "label_en", "label_mul", "rank", "released", "platforms", "genres", "developers", "image", "description" ]
+    "vars" : [ "item", "label_en", "label_mul", "rank", "released", "platforms", "genres", "developers", "image", "steam", "description" ]
   },
   "results" : {
     "bindings" : [ {
@@ -25,7 +25,7 @@
       },
       "platforms" : {
         "type" : "literal",
-        "value" : "Linux|Linux|Microsoft Windows|Microsoft Windows|macOS|macOS|Nintendo Switch 2|Nintendo Switch|PlayStation 5|Xbox Series X and Series S|PlayStation 4|Xbox One|Xbox Series X/S"
+        "value" : "Linux|Linux|Microsoft Windows|Microsoft Windows|macOS|macOS|PlayStation 4|Xbox One|Nintendo Switch 2|Nintendo Switch|PlayStation 5|Xbox Series X and Series S|Xbox Series X/S"
       },
       "genres" : {
         "type" : "literal",
@@ -34,6 +34,10 @@
       "developers" : {
         "type" : "literal",
         "value" : "Team Cherry|Team Cherry"
+      },
+      "steam" : {
+        "type" : "literal",
+        "value" : "367520"
       },
       "description" : {
         "xml:lang" : "en",
@@ -62,7 +66,7 @@
       },
       "platforms" : {
         "type" : "literal",
-        "value" : "Linux|Linux|Microsoft Windows|macOS|Nintendo Switch 2|Microsoft Windows|macOS|PlayStation 4|Nintendo Switch|PlayStation 5|Xbox Series X and Series S|Xbox One|Xbox Series X/S"
+        "value" : "Linux|Linux|Microsoft Windows|Microsoft Windows|macOS|macOS|PlayStation 4|Xbox One|Nintendo Switch 2|Nintendo Switch|PlayStation 5|Xbox Series X and Series S|Xbox Series X/S"
       },
       "genres" : {
         "type" : "literal",
@@ -71,6 +75,10 @@
       "developers" : {
         "type" : "literal",
         "value" : "Team Cherry|Team Cherry"
+      },
+      "steam" : {
+        "type" : "literal",
+        "value" : "1030300"
       },
       "description" : {
         "xml:lang" : "en",

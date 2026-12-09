@@ -47,7 +47,7 @@ function RawgKeySheet({ current, onClose }: { current?: string; onClose: () => v
         <a href="https://rawg.io/apidocs" target="_blank" rel="noreferrer">
           rawg.io/apidocs
         </a>{" "}
-        and paste it here. It stays on this device and is never put in a backup. The free tier allows 20,000 lookups a month. Without a key, or when RAWG is down, search uses Wikidata, which needs no key but rarely has artwork.
+        and paste it here. It stays on this device and is never put in a backup. The free tier allows 20,000 lookups a month. Without a key, or when RAWG is down, search uses Wikidata, which needs no key, with artwork from Steam for games sold there.
       </p>
       <form
         onSubmit={(e) => {

@@ -48,10 +48,10 @@ export default defineConfig({
             options: { cacheName: "barcode-reader", expiration: { maxEntries: 2 } },
           },
           {
-            // Game artwork from RAWG (and Wikimedia Commons, for the Wikidata backup): kept on the
+            // Game artwork from RAWG (and Steam or Wikimedia Commons, for the Wikidata backup): kept on the
             // device once seen, so game pages work offline (spec 2.5). Always requested with CORS
             // so the pixels stay readable. Clearable in Settings.
-            urlPattern: ({ url }) => ["media.rawg.io", "upload.wikimedia.org", "thumb.wikimedia.org"].includes(url.hostname),
+            urlPattern: ({ url }) => ["media.rawg.io", "upload.wikimedia.org", "thumb.wikimedia.org", "shared.akamai.steamstatic.com"].includes(url.hostname),
             handler: "CacheFirst",
             options: {
               cacheName: "rawg-images",
