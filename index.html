@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#F5F2EE" />
+    <meta name="description" content="A personal library that remembers why." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <title>Library</title>
+    <script>
+      // Apply the saved theme before first paint to avoid a flash. Mirrors src/theme/theme.ts.
+      (function () {
+        try {
+          var a = JSON.parse(localStorage.getItem("mlc.appearance") || "{}");
+          var t = a.theme === "light" || a.theme === "dark" ? a.theme : "system";
+          var d = a.dark_style === "oled" ? "oled" : "slate";
+          var dark = t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.dataset.mode = dark ? "dark" : "light";
+          document.documentElement.dataset.dark = d;
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

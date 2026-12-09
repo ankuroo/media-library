@@ -49,7 +49,9 @@ export interface Highlight { id: string; item_id: string; title: string; note?: 
 export interface Settings { theme: "light" | "system" | "dark"; dark_style: "slate" | "oled"; ai_provider?: string; ai_model?: string; last_exported_at?: string }
 ```
 
-Derived values (never stored): collection progress (read of total), "finished" for a collection (everything in it finished), look of a cover.
+Derived values (never stored): collection progress (read of total), "finished" for a collection (everything in it finished), look of a cover, and a single book's percent read (from `details.pages_read` of `details.pages`).
+
+Book-specific keys in `details` used so far: `isbn`, `series`, `position`, `pages`, `pages_read`, `publisher`, and `example` (development seed data only).
 
 ## Repository interface
 
@@ -64,10 +66,24 @@ export interface Repository {
   getQueue(): Promise<QueueEntry[]>;
   saveQueue(entries: QueueEntry[]): Promise<void>;
   saveReflection(r: Reflection): Promise<void>;
+  listReflections(itemId: string): Promise<Reflection[]>;
+  listHighlights(itemId: string): Promise<Highlight[]>;
+  saveHighlight(h: Highlight): Promise<void>;
+  deleteHighlight(id: string): Promise<void>;
+  getSettings(): Promise<Settings>;
+  saveSettings(patch: Partial<Settings>): Promise<void>;
   exportAll(): Promise<string>;                 // full JSON
   importAll(json: string): Promise<void>;       // validate before replacing
 }
 ```
+
+Added in phase 1 (task 3): reflections, highlights and settings reads and writes, needed by book detail, one-book collections and Settings. `saveItem` on a container passes its ownership down to its contents; `deleteItem` on a container removes its contents and their queue entries, reflections and highlights.
+
+Theme and dark style are also mirrored in `localStorage` so the theme applies before the database opens (no flash on start).
+
+### JSON backup format
+
+`{ app: "media-library-curator", format: 1, exported_at, items, reflections, queue, highlights, pending_scans, taste_profile, settings }`. Import validates the whole file first and replaces everything in one transaction, so a bad file changes nothing.
 
 ## Supabase schema (phase 6 only, do not build earlier)
 
