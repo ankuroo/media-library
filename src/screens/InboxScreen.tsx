@@ -9,6 +9,7 @@ import { daysBetween } from "../domain/dates";
 import { bookPath } from "../ui/BookRow";
 import { Cover } from "../ui/Cover";
 import { Icon } from "../ui/Icon";
+import { FindBookSheet } from "../ui/FindBookSheet";
 import { Sheet } from "../ui/Sheet";
 import { useToast } from "../ui/toast";
 import { BackButton, TopBar } from "../ui/TopBar";
@@ -21,7 +22,7 @@ function UnknownCover() {
   );
 }
 
-function InboxCard({ item, onPass }: { item: Item; onPass: (i: Item) => void }) {
+function InboxCard({ item, onPass, onFind }: { item: Item; onPass: (i: Item) => void; onFind: (i: Item) => void }) {
   const toast = useToast();
   const stale = isStale(item);
   const keep = async () => {
@@ -57,12 +58,7 @@ function InboxCard({ item, onPass }: { item: Item; onPass: (i: Item) => void }) 
         <button type="button" className="btn btn--small" style={{ flex: 1 }} onClick={() => onPass(item)}>
           Pass
         </button>
-        <button
-          type="button"
-          className="btn btn--small"
-          style={{ flex: 1.2 }}
-          onClick={() => toast("Finding books in a catalogue comes in the next update. Edit the details by hand for now.")}
-        >
+        <button type="button" className="btn btn--small" style={{ flex: 1.2 }} onClick={() => onFind(item)}>
           Find book
         </button>
       </div>
@@ -77,6 +73,7 @@ export function InboxScreen() {
   const [reasonFor, setReasonFor] = useState<Item | null>(null);
   const [reason, setReason] = useState("");
   const [showPassed, setShowPassed] = useState(false);
+  const [finding, setFinding] = useState<Item | null>(null);
 
   if (!items) return <main className="screen" />;
   const inbox = inboxItems(items);
@@ -118,7 +115,7 @@ export function InboxScreen() {
       {inbox.length ? (
         <div className="stack" style={{ gap: 16 }}>
           {inbox.map((i) => (
-            <InboxCard key={i.id} item={i} onPass={pass} />
+            <InboxCard key={i.id} item={i} onPass={pass} onFind={setFinding} />
           ))}
         </div>
       ) : (
@@ -160,6 +157,8 @@ export function InboxScreen() {
           )}
         </div>
       )}
+
+      {finding && <FindBookSheet item={finding} onClose={() => setFinding(null)} />}
 
       {reasonFor && (
         <Sheet label="Why pass?" onClose={() => setReasonFor(null)}>

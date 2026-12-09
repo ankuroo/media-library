@@ -10,6 +10,7 @@ import { bookPath } from "../ui/BookRow";
 import { Cover } from "../ui/Cover";
 import { Icon } from "../ui/Icon";
 import { AboutBook } from "../ui/AboutBook";
+import { FindBookSheet } from "../ui/FindBookSheet";
 import { applyFields, fieldsFrom, ItemForm } from "../ui/ItemForm";
 import { ItemPills } from "../ui/ItemPills";
 import { LookSheet } from "../ui/LookSheet";
@@ -26,7 +27,7 @@ export function sourceText(source?: string): string | undefined {
   return source.charAt(0).toUpperCase() + source.slice(1);
 }
 
-type Panel = null | "finish" | "drop" | "look" | "more" | "edit" | "confirm-delete";
+type Panel = null | "finish" | "drop" | "look" | "more" | "edit" | "confirm-delete" | "find";
 
 const OWN_CHOICES: { value: Ownership; label: string }[] = [
   { value: "wishlist", label: "Wishlist" },
@@ -262,6 +263,15 @@ export function BookDetailScreen() {
         </p>
       </div>
 
+      {(item.match_status === "unverified" || item.match_status === "pending") && !item.parent_id && (
+        <div className="notice" style={{ display: "flex", alignItems: "center", gap: 12, borderColor: "var(--hairline)" }}>
+          <span className="row__main">{item.match_status === "pending" ? "Waiting to look up this ISBN." : "Needs details: only the title is known."}</span>
+          <button type="button" className="btn btn--small" style={{ marginBottom: 3 }} onClick={() => setPanel("find")}>
+            Find this book
+          </button>
+        </div>
+      )}
+
       {!undecided && (
         <div style={{ marginTop: 18 }}>
           <p className="label" style={{ marginBottom: 8 }}>
@@ -325,7 +335,9 @@ export function BookDetailScreen() {
 
       {(sourceText(item.source) || item.recommended_by) && (
         <p className="note" style={{ marginTop: 14 }}>
-          {[sourceText(item.source), item.recommended_by && `recommended by ${item.recommended_by}`].filter(Boolean).join(", ")}
+          {item.recommended_by && /^recommended$/i.test(item.source ?? "")
+            ? `Recommended by ${item.recommended_by}`
+            : [sourceText(item.source), item.recommended_by && `recommended by ${item.recommended_by}`].filter(Boolean).join(", ")}
         </p>
       )}
 
@@ -333,6 +345,7 @@ export function BookDetailScreen() {
 
       {panel === "finish" && <ReflectionSheet item={item} kind="finished" existing={reflection} onSave={onReflect("finished")} onClose={close} />}
       {panel === "drop" && <ReflectionSheet item={item} kind="dropped" existing={reflection} onSave={onReflect("dropped")} onClose={close} />}
+      {panel === "find" && <FindBookSheet item={item} onClose={close} />}
       {panel === "look" && <LookSheet item={item} onChange={(p) => void save((i) => ({ ...i, ...p }))} onClose={close} />}
       {panel === "more" && (
         <Sheet label="More" onClose={close}>
@@ -347,6 +360,11 @@ export function BookDetailScreen() {
             >
               <span className="row__main title">Edit details</span>
             </button>
+            {!item.parent_id && (
+              <button type="button" className="row" onClick={() => setPanel("find")}>
+                <span className="row__main title">Look up in the catalogue</span>
+              </button>
+            )}
             {(status === "in_progress" || status === "unread") && !undecided && (
               <button type="button" className="row" onClick={() => setPanel("drop")}>
                 <span className="row__main title">Mark as dropped</span>
