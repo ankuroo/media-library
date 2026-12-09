@@ -11,7 +11,7 @@ export function ShareScreen() {
   useEffect(() => {
     const shared = parseShare(params);
     nav("/inbox", { replace: true });
-    openAdd({ destination: "inbox", mode: "quick", prefill: { title: shared.title, creator: shared.creator, note: shared.note, url: shared.url, source: "Shared link" } });
+    openAdd({ destination: "inbox", mode: "quick", prefill: { title: shared.title, creator: shared.creator, note: shared.note, url: shared.url, isbn: shared.isbn, source: "Shared link" } });
   }, [params, openAdd, nav]);
   return null;
 }

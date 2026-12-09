@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAllItems } from "../app/hooks";
+import { lookUpPendingNow } from "../app/usePendingScans";
 import { repo } from "../data";
 import type { Item, TrackMode } from "../data/types";
 import { newId } from "../domain/ids";
@@ -26,6 +27,8 @@ export interface AddPrefill {
   note?: string;
   url?: string;
   source?: string;
+  /** From a shared book link: the capture is looked up by ISBN as soon as it can be. */
+  isbn?: string;
 }
 
 interface Props {
@@ -213,7 +216,12 @@ export function AddSheet({ initialDestination = "inbox", initialMode, prefill, o
             newId(),
           )
         : withDestination(applyFields(blankItem(newId()), fields), dest, track);
+    if (mode === "quick" && prefill?.isbn) {
+      item.match_status = "pending";
+      item.details = { ...item.details, isbn: prefill.isbn };
+    }
     await repo.saveItem(item);
+    if (item.match_status === "pending") lookUpPendingNow();
     saved(item);
   };
 
@@ -375,7 +383,7 @@ export function AddSheet({ initialDestination = "inbox", initialMode, prefill, o
           </button>
           {mode === "quick" && (
             <p className="meta" style={{ textAlign: "center", marginTop: 4 }}>
-              Works offline / find the book later
+              {prefill?.isbn ? `ISBN ${prefill.isbn} from the link / details fill in automatically` : "Works offline / find the book later"}
             </p>
           )}
         </form>
