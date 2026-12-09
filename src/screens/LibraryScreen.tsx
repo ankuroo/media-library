@@ -13,7 +13,6 @@ import {
   queryFromParams,
   searchItems,
   tagsInUse,
-  typeFromParams,
   type Entry,
   type LibraryFilter,
   type LibraryQuery,
@@ -107,7 +106,11 @@ export function LibraryScreen() {
   const reflections = useAllReflections();
   const [params, setParams] = useSearchParams();
   const lq = useMemo(() => queryFromParams(params), [params]);
-  const type = typeFromParams(params);
+  const type: LibraryType = params.get("type") === "game" ? "game" : "book";
+  const [filtering, setFiltering] = useState(false);
+  const [filter, setFilter] = useState<LibraryFilter>("all");
+  const [query, setQuery] = useState("");
+  const view = useMemo(() => buildLibraryView(items ?? [], filter, new Date(), lq, reflections ?? [], type), [items, filter, lq, reflections, type]);
   const w = words(type);
   const setLq = (q: LibraryQuery) => setParams(paramsFromQuery(q, type), { replace: true });
   const setType = (t: LibraryType) => {
@@ -115,10 +118,6 @@ export function LibraryScreen() {
     // Filters belong to one type; switching starts clean.
     setParams(paramsFromQuery(EMPTY_QUERY, t), { replace: true });
   };
-  const [filtering, setFiltering] = useState(false);
-  const [filter, setFilter] = useState<LibraryFilter>("all");
-  const [query, setQuery] = useState("");
-  const view = useMemo(() => buildLibraryView(items ?? [], filter, new Date(), lq, reflections ?? [], type), [items, filter, lq, reflections, type]);
   const refined = isRefined(lq);
   const activeCount = lq.own.length + lq.tags.length + lq.platforms.length + (lq.minRating !== undefined ? 1 : 0) + (lq.worked ? 1 : 0) + (lq.didnt ? 1 : 0);
   const results = useMemo(() => searchItems(items ?? [], query), [items, query]);

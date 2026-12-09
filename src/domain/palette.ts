@@ -85,7 +85,9 @@ export function generatedPalette(input: CoverInput): GamePalette {
 
 /** Raises or lowers lightness, keeping hue, until the contrast with `against` reaches `min`. */
 export function adjustForContrast(hex: string, against: string, min: number, direction: "lighter" | "darker"): string {
-  let [L, C, h] = hexToLch(hex);
+  const [L0, C0, h] = hexToLch(hex);
+  let L = L0;
+  let C = C0;
   let out = hex;
   for (let i = 0; i < 100 && contrast(out, against) < min; i++) {
     L = direction === "lighter" ? Math.min(100, L + 1) : Math.max(0, L - 1);

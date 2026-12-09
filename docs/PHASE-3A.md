@@ -1,6 +1,6 @@
 # Phase 3a: games
 
-Status: approved 9 December 2026, with the suggested answers (see Decisions). The hero experiment and the RAWG terms check are done (see `docs/experiments/hero/README.md`).
+Status: approved 9 December 2026, with the suggested answers (see Decisions). Built 9 December 2026 and checked in a browser with RAWG search mocked (no key in the build environment). Still to do: a real RAWG key in Settings and the manual check on the Pixel (task 13).
 
 Goal: games become the second media type. They share the same data layer, statuses and Library, and each game's own page is themed from its artwork.
 

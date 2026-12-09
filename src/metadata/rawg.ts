@@ -120,9 +120,9 @@ export class Rawg {
   }
 
   private async get<T>(path: string, signal?: AbortSignal): Promise<T> {
+    if (!this.isOnline()) throw new GameLookupError("offline");
     const key = (await this.key())?.trim();
     if (!key) throw new GameLookupError("no-key");
-    if (!this.isOnline()) throw new GameLookupError("offline");
     let res: Response;
     try {
       res = await this.fetcher(`${BASE}${path}${path.includes("?") ? "&" : "?"}key=${encodeURIComponent(key)}`, { signal });

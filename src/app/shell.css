@@ -338,3 +338,112 @@ body::after {
   margin-top: 10px;
   font: 400 14px/1.55 var(--serif);
 }
+
+/* ---------- game page (phase 3a) ---------- */
+.game-hero {
+  position: relative;
+  margin: 0 calc(-1 * max(16px, env(safe-area-inset-right, 0px))) 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--grid-tile);
+}
+.game-hero img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* The bottom of the hero fades into the page, so lettering the conversion loses never shows a hard edge. */
+.game-hero::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 30%;
+  background: linear-gradient(to bottom, transparent, var(--canvas) 92%);
+  pointer-events: none;
+}
+.game-hero__cover {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+}
+.game-head {
+  position: relative;
+  margin-top: -20px;
+}
+.game-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 14px;
+  border: var(--hair-w) solid var(--hairline);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+.game-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.game-row > .label {
+  width: 72px;
+  flex: none;
+}
+.game-row .seg,
+.game-row .chips {
+  flex: 1;
+}
+.game-row .btn--small {
+  margin-left: auto;
+}
+.swatches {
+  display: inline-flex;
+  gap: 6px;
+}
+.swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  border: var(--hair-w) solid var(--outline);
+}
+.source-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.source {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+  border: var(--hair-w) solid var(--hairline);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+}
+.source[aria-pressed="true"] {
+  border: var(--outline-w) solid var(--outline);
+}
+.source img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  display: block;
+}
+.source .meta {
+  padding: 0 0 6px;
+}
+.rawg-credit {
+  font-size: 11px;
+}
+.pill--platform {
+  text-transform: uppercase;
+}
+.rawg-credit a {
+  color: inherit;
+}
