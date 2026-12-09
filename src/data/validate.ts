@@ -80,6 +80,13 @@ export function parseExport(json: string): ExportFile {
   pending.forEach((p, i) => {
     if (!isObj(p) || !isStr(p.id) || !isStr(p.isbn)) fail(`pending_scans[${i}]`, "malformed");
   });
+  const readingDays = Array.isArray(data.reading_days) ? data.reading_days : [];
+  const dates = new Set<string>();
+  readingDays.forEach((d, i) => {
+    if (!isObj(d) || !isStr(d.date) || !/^\d{4}-\d{2}-\d{2}$/.test(d.date) || !strArr(d.item_ids)) fail(`reading_days[${i}]`, "malformed");
+    if (dates.has(d.date as string)) fail(`reading_days[${i}]`, `repeats ${String(d.date)}`);
+    dates.add(d.date as string);
+  });
   if (data.settings != null && !isObj(data.settings)) fail("settings", "malformed");
   if (data.taste_profile != null && !isObj(data.taste_profile)) fail("taste_profile", "malformed");
 
@@ -92,6 +99,7 @@ export function parseExport(json: string): ExportFile {
     queue: queue as ExportFile["queue"],
     highlights: highlights as ExportFile["highlights"],
     pending_scans: pending as ExportFile["pending_scans"],
+    reading_days: readingDays as ExportFile["reading_days"],
     taste_profile: (data.taste_profile ?? null) as ExportFile["taste_profile"],
     settings: (data.settings ?? null) as ExportFile["settings"],
   };

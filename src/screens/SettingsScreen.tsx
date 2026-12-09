@@ -1,3 +1,4 @@
+import { backfillReadingDays } from "../app/actions";
 import { useEffect, useRef, useState } from "react";
 import { useAllItems, useSettings } from "../app/hooks";
 import { isPersisted } from "../app/storage";
@@ -77,6 +78,7 @@ export function SettingsScreen() {
     if (!pending) return;
     try {
       await repo.importAll(pending.json);
+      await backfillReadingDays(); // older backups have no reading days
       const s = await repo.getSettings();
       setAppearance({ theme: s.theme, dark_style: s.dark_style });
       setPending(null);

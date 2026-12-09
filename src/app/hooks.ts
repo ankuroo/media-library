@@ -14,3 +14,5 @@ export const useReflections = (id: string | undefined) =>
 export const useHighlights = (id: string | undefined) =>
   useLiveQuery(async () => (id ? repo.listHighlights(id) : []), [id]);
 export const useSettings = () => useLiveQuery(() => repo.getSettings(), []);
+export const useAllReflections = () => useLiveQuery(() => repo.listReflections(), []);
+export const useReadingDays = () => useLiveQuery(() => repo.listReadingDays(), []);

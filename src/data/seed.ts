@@ -121,6 +121,7 @@ export function buildExampleLibrary(now = new Date()): ExportFile {
     queue,
     highlights,
     pending_scans: [],
+    reading_days: [],
     taste_profile: null,
     settings: null,
   };

@@ -10,6 +10,7 @@ import { bookPath } from "../ui/BookRow";
 import { Cover } from "../ui/Cover";
 import { Icon } from "../ui/Icon";
 import { AboutBook } from "../ui/AboutBook";
+import { EarlierReflections } from "../ui/EarlierReflections";
 import { FindBookSheet } from "../ui/FindBookSheet";
 import { applyFields, fieldsFrom, ItemForm } from "../ui/ItemForm";
 import { ItemPills } from "../ui/ItemPills";
@@ -160,7 +161,8 @@ export function BookDetailScreen() {
   const onReflect = (kind: "finished" | "dropped") => async (r: ReflectionResult) => {
     const before = item;
     await save((i) => (kind === "finished" ? finish(i, r.date, r.rating) : drop(i, r.rating)));
-    if (r.reflection) await saveReflection(item.id, r.reflection, reflection?.id);
+    // Editing keeps the latest reflection; a new finish or drop adds one, so earlier ones stay.
+    if (r.reflection) await saveReflection(item.id, r.reflection, before.status === kind ? reflection : undefined, kind);
     if (before.status !== kind) await removeFromQueue(item.id);
     close();
     toast(before.status === kind ? "Reflection saved." : kind === "finished" ? "Marked as finished." : "Marked as dropped.");
@@ -335,6 +337,8 @@ export function BookDetailScreen() {
         )}
       </div>
 
+      {reflections && <EarlierReflections reflections={reflections} />}
+
       <AboutBook item={item} />
 
       {(sourceText(item.source) || item.recommended_by) && (
@@ -347,8 +351,8 @@ export function BookDetailScreen() {
 
       <div className="actionbar">{actions}</div>
 
-      {panel === "finish" && <ReflectionSheet item={item} kind="finished" existing={reflection} onSave={onReflect("finished")} onClose={close} />}
-      {panel === "drop" && <ReflectionSheet item={item} kind="dropped" existing={reflection} onSave={onReflect("dropped")} onClose={close} />}
+      {panel === "finish" && <ReflectionSheet item={item} kind="finished" existing={item.status === "finished" ? reflection : undefined} onSave={onReflect("finished")} onClose={close} />}
+      {panel === "drop" && <ReflectionSheet item={item} kind="dropped" existing={item.status === "dropped" ? reflection : undefined} onSave={onReflect("dropped")} onClose={close} />}
       {panel === "find" && <FindBookSheet item={item} onClose={close} />}
       {panel === "look" && <LookSheet item={item} onChange={(p) => void save((i) => ({ ...i, ...p }))} onClose={close} />}
       {panel === "more" && (
