@@ -25,7 +25,7 @@ Sources:
      - `time_to_beat`;
      - `palette`;
      - `hero`.
-   - Platforms are `playstation`, `pc`, `steam_deck` and `switch`, shown as chips. A game can be on several, and PC and Steam Deck are separate chips. Labels are in open question 2.
+   - Platforms are `playstation`, `pc`, `steam_deck` and `switch`, shown as chips. A game can be on several, and PC and Steam Deck are separate chips. Labels as in decision 2.
    - Hours played are optional and shown only when entered.
    - Subscriptions (PS Plus, Game Pass) are not tracked.
    - Validation and `docs/DATA-MODEL.md` are updated to match.
@@ -42,7 +42,7 @@ Sources:
 
 3. **Platform filter.**
    - The Platform chip opens the filter sheet with PlayStation, PC, Steam Deck and Switch.
-   - The filter matches a game owned on or played on that platform (open question 3).
+   - The filter matches a game owned on or played on that platform (decision 3).
    - It is held in the URL like the other filters and shown as a removable chip.
 
 4. **RAWG adapter.**
@@ -77,7 +77,7 @@ Sources:
 8. **Generated fallback.**
    - With no artwork, or if the pixels cannot be read, a palette and hero are generated from the game's genre, tone and title, the same way book covers are.
    - Deterministic, so the same game always looks the same.
-   - Needs the game genre and tone lists (open question 5).
+   - Needs the game genre and tone lists (decision 5).
 
 9. **Hero image.**
    - Three options per game: Original, Converted (the default) and Your own. The choice is stored in `details.hero.mode`.
@@ -87,13 +87,13 @@ Sources:
      - In the experiment it came to 10 to 29 KB at a 480 px working width.
    - **Original:**
      - The RAWG image, cached on the device on first view so the page works offline, with a way to clear the cache.
-     - Shown only if you decide RAWG's terms allow it (open question 7). If not, the option is hidden.
+     - Offered, with the RAWG credit (decision 7).
    - **Your own:**
      - An image picked from the device and converted the same way.
      - The image stays on the device and is never uploaded.
    - The bottom of the hero fades into the page.
    - Games with no artwork show the generated cover.
-   - Which RAWG image is the default source is open question 6.
+   - The source is RAWG's main image by default (decision 6).
 
 10. **Game detail page.**
     - Design screen 8 in all three themes:
