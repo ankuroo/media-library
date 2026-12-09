@@ -17,8 +17,7 @@ Inbox with keep, pass (one tap, Undo, optional reason), Find book and the 30-day
 4. **Chip to library.** Tapping a Taste chip opens the Library filtered to the books where that reflection answer was given (for example "Worked: Atmosphere"), with a clear way back to all books.
 5. **Library filters.** The spec lists filters by status, ownership, tag and rating; today there are status chips and a search. Add ownership (Owned, Borrowed, Wishlist, Passed), tag and minimum rating (open question 4).
 6. **Past reflections.** A book page shows its latest reflection today. Show earlier ones (a reread, a drop then a finish) as a short dated list, each editable.
-7. **Inbox and queue polish.** Pass reason chips (Not for me, Too long, Read the sample, Other) next to the free text. Queue shows the total and each entry's page count or story tally. Nothing new beyond the spec.
-8. **Check.** Unit tests for reading days, the calendar month (weeks, leap years, month edges), streak rules and filters. Browser check at 412 px in all three themes. A manual check on the Pixel: read across a few days, see the calendar fill in, tap a chip and land on the filtered library, all in airplane mode too.
+7. **Check.** Unit tests for reading days, the calendar month (weeks, leap years, month edges), streak rules and filters. Browser check at 412 px in all three themes. A manual check on the Pixel: read across a few days, see the calendar fill in, tap a chip and land on the filtered library, all in airplane mode too.
 
 ## Done when
 The Taste screen shows a real calendar from your own reading, its chips open a filtered Library, and every phase 3 screen in the spec works offline.
