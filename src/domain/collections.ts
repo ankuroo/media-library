@@ -62,3 +62,48 @@ export function contentsByParent(items: Item[]): Map<string, Item[]> {
   }
   return m;
 }
+
+/** Titles from pasted text (one per line) that are not already in the collection. */
+export function newTitlesFrom(text: string, existing: Pick<Item, "title">[]): string[] {
+  const seen = new Set(existing.map((e) => e.title.trim().toLowerCase()));
+  const out: string[] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const t = raw.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim();
+    if (!t || seen.has(t.toLowerCase())) continue;
+    seen.add(t.toLowerCase());
+    out.push(t);
+  }
+  return out;
+}
+
+/**
+ * Change how a collection is tracked. Contents and their ratings are never touched;
+ * moving to one-book keeps the status the contents showed at that moment.
+ */
+export function switchMode(container: Item, contents: Item[], mode: "each_story" | "one_book"): Item {
+  if (container.track_mode === mode) return container;
+  if (mode === "one_book") return { ...container, track_mode: mode, status: effectiveStatus(container, contents) };
+  return { ...container, track_mode: mode };
+}
+
+/** A new story inside a collection, inheriting author and look from it. */
+export function newStory(container: Item, title: string, id: string, now = new Date().toISOString()): Item {
+  return {
+    id,
+    type: container.type,
+    title,
+    creator: container.creator,
+    genre: container.genre,
+    tone: container.tone,
+    ownership: container.ownership,
+    status: "unread",
+    added_at: now,
+    updated_at: now,
+    tags: [],
+    match_status: "matched",
+    form: "short_story",
+    parent_id: container.id,
+    source: "manual",
+    details: {},
+  };
+}

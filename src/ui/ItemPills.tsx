@@ -29,7 +29,7 @@ export function ItemPills({ item, status, contents = [] }: { item: Item; status:
     <div className="pills">
       {!item.parent_id && <OwnershipPill ownership={item.ownership} />}
       {!undecided &&
-        (item.track_mode === "each_story" ? (
+        (item.track_mode === "each_story" && (contents.length > 0 || item.contents_count) ? (
           <span className={`pill pill--${status === "finished" ? "finished" : "in_progress"}`}>
             {tallyLabel(collectionTally(contents, item.contents_count))}
           </span>

@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { Item, ReadStatus } from "../data/types";
-import { collectionTally, contentsByParent, effectiveStatus, isCollection, percentRead, tallyLabel } from "./collections";
+import {
+  collectionTally,
+  contentsByParent,
+  effectiveStatus,
+  isCollection,
+  newStory,
+  newTitlesFrom,
+  percentRead,
+  switchMode,
+  tallyLabel,
+} from "./collections";
 
 const item = (over: Partial<Item> = {}): Item => ({
   id: Math.random().toString(36),
@@ -80,5 +90,29 @@ describe("helpers", () => {
     expect(isCollection(item())).toBe(false);
     const m = contentsByParent([item({ parent_id: "a" }), item({ parent_id: "a" }), item()]);
     expect(m.get("a")).toHaveLength(2);
+  });
+});
+
+
+describe("lazy contents", () => {
+  it("takes pasted titles one per line, skipping blanks, bullets and duplicates", () => {
+    const text = "  The Dunwich Horror\n\n- Dagon\n2. The Call of Cthulhu\nDagon\n• Herbert West";
+    expect(newTitlesFrom(text, [{ title: "the call of cthulhu" }])).toEqual(["The Dunwich Horror", "Dagon", "Herbert West"]);
+  });
+
+  it("new stories inherit author, look and ownership", () => {
+    const box = item({ id: "box", creator: "H. P. Lovecraft", genre: "Horror", tone: "gothic", ownership: "borrowed" });
+    expect(newStory(box, "Dagon", "s1")).toMatchObject({ parent_id: "box", creator: "H. P. Lovecraft", genre: "Horror", ownership: "borrowed", status: "unread" });
+  });
+});
+
+describe("switchMode", () => {
+  const box = item({ id: "box", form: "collection", track_mode: "each_story" });
+  it("keeps the derived status when moving to one book, and never touches contents", () => {
+    const contents = stories("finished", "finished");
+    const one = switchMode(box, contents, "one_book");
+    expect(one).toMatchObject({ track_mode: "one_book", status: "finished" });
+    expect(switchMode(one, contents, "each_story").track_mode).toBe("each_story");
+    expect(contents.every((c) => c.status === "finished")).toBe(true);
   });
 });

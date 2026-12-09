@@ -199,3 +199,31 @@ body::after {
   margin: 12px 0 0;
   accent-color: var(--peach);
 }
+
+/* Collections */
+.check {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: var(--hair-w) solid var(--hairline);
+}
+.check.is-on {
+  background: var(--peach);
+  color: var(--on-pastel);
+  border: var(--outline-w) solid var(--outline);
+}
+.score {
+  flex: none;
+  min-width: 26px;
+  padding: 3px 8px;
+  text-align: center;
+  font: 700 11px var(--mono);
+  background: var(--peach);
+  color: var(--on-pastel);
+  border: var(--outline-w) solid var(--outline);
+  border-radius: 9px;
+}
