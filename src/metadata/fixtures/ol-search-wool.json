@@ -1,0 +1,100 @@
+{
+ "numFound": 22,
+ "docs": [
+  {
+   "author_name": [
+    "Hugh Howey"
+   ],
+   "cover_edition_key": "OL48590101M",
+   "edition_count": 25,
+   "first_publish_year": 2011,
+   "isbn": [
+    "9780358447832",
+    "9780358447849",
+    "1461057205",
+    "9789868670150"
+   ],
+   "key": "/works/OL16800608W",
+   "number_of_pages_median": 552,
+   "publisher": [
+    "Arrow Books",
+    "Broad Reach Publishing",
+    "Thorndike Press"
+   ],
+   "title": "Wool",
+   "subject": [
+    "Scifi",
+    "Dystopia",
+    "Post Apocalyptic",
+    "Apocalyptic",
+    "Science Fiction",
+    "Dystopias",
+    "Subterranean Civilization",
+    "Fiction",
+    "Fiction, science fiction, general",
+    "Fiction, dystopian",
+    "nyt:trade-fiction-paperback=2013-03-31",
+    "New York Times bestseller",
+    "American fiction",
+    "Choice"
+   ]
+  },
+  {
+   "author_name": [
+    "Hugh Howey"
+   ],
+   "cover_edition_key": "OL25944959M",
+   "edition_count": 10,
+   "first_publish_year": 2013,
+   "isbn": [
+    "1804940836",
+    "1780891229",
+    "9780099580478",
+    "9781448150199"
+   ],
+   "key": "/works/OL17366206W",
+   "number_of_pages_median": 576,
+   "publisher": [
+    "John Joseph Adams/Houghton Mifflin Harcourt",
+    "Penguin",
+    "Penguin Random House"
+   ],
+   "title": "Shift",
+   "subject": [
+    "Underground areas",
+    "Subterranean Civilization",
+    "Amnesia",
+    "Fiction",
+    "Science fiction",
+    "Roman",
+    "Dystopias",
+    "Amerikanisches Englisch",
+    "Fiction, science fiction, general",
+    "Long Now Manual for Civilization"
+   ]
+  },
+  {
+   "author_name": [
+    "Hugh Howey"
+   ],
+   "cover_edition_key": "OL42864895M",
+   "edition_count": 1,
+   "first_publish_year": 2012,
+   "isbn": [
+    "1469984202",
+    "9781469984209"
+   ],
+   "key": "/works/OL31204527W",
+   "number_of_pages_median": 539,
+   "publisher": [
+    "[CreateSpace]"
+   ],
+   "title": "Wool omnibus",
+   "subject": [
+    "Science fiction",
+    "Fiction, science fiction, general",
+    "Fiction, dystopian"
+   ]
+  }
+ ]
+}

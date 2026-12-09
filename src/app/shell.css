@@ -314,3 +314,27 @@ body::after {
 .toast.update {
   bottom: calc(160px + env(safe-area-inset-bottom, 0px));
 }
+
+.clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.about {
+  margin-top: 16px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: var(--hair-w) solid var(--hairline);
+  border-radius: 20px;
+}
+.about summary {
+  cursor: pointer;
+  min-height: 24px;
+  list-style-position: inside;
+}
+.about__text {
+  margin-top: 10px;
+  font: 400 14px/1.55 var(--serif);
+}

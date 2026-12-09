@@ -15,7 +15,7 @@ Single user. Android-first installable PWA. Starts local-first (data on the devi
 | `docs/DATA-MODEL.md` | Types for the local data layer and the later Supabase schema. |
 | `prototype/index.html` | A clickable single-file prototype of the approved design. Open it in a browser to see intended behaviour. |
 | `prompts/OPENING-PROMPT.md` | The prompt to start the first build session. |
-| `docs/DEPLOY.md` | How the app is deployed to Cloudflare Pages. |
+| `docs/DEPLOY.md` | How the app is deployed to Cloudflare. |
 | `docs/IDEAS.md` | Ideas outside the spec, parked for later. |
 
 
@@ -33,4 +33,4 @@ The example books exist only in development builds. They carry the `example` tag
 
 ## Status
 
-Design approved 9 December 2026. Phase 1 (local-first PWA) built; see `docs/PHASE-1.md`.
+Design approved 9 December 2026. Phase 1 (local-first PWA) built; see `docs/PHASE-1.md`. Phase 2 (Open Library, Google Books fallback, ISBN scanning, share target) built; see `docs/PHASE-2.md`. Waiting on a check on a real phone.

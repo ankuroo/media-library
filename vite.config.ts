@@ -24,6 +24,12 @@ export default defineConfig({
         orientation: "portrait",
         background_color: "#F5F2EE",
         theme_color: "#F5F2EE",
+        // Appears in the Android share sheet once installed; a share opens Quick capture.
+        share_target: {
+          action: "/share",
+          method: "GET",
+          params: { title: "title", text: "text", url: "url" },
+        },
         icons: [
           { src: "icon-192.png", sizes: "192x192", type: "image/png" },
           { src: "icon-512.png", sizes: "512x512", type: "image/png" },
@@ -33,6 +39,15 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
         navigateFallback: "/index.html",
+        // The fallback barcode reader is only downloaded on phones without a built-in one,
+        // so it is cached the first time it is used rather than precached for everyone.
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.endsWith(".wasm"),
+            handler: "CacheFirst",
+            options: { cacheName: "barcode-reader", expiration: { maxEntries: 2 } },
+          },
+        ],
       },
     }),
   ],

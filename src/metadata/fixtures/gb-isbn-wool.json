@@ -1,0 +1,23 @@
+{
+ "_note": "Shape from the Google Books v1 documentation (volumes list). Not a recorded response: the API was rate-limited from the build machine.",
+ "kind": "books#volumes",
+ "totalItems": 1,
+ "items": [
+  {
+   "id": "sample-wool-id",
+   "volumeInfo": {
+    "title": "Wool",
+    "authors": ["Hugh Howey"],
+    "publisher": "Simon and Schuster",
+    "publishedDate": "2013-03-12",
+    "description": "<p>Thousands of them have lived underground.</p>",
+    "industryIdentifiers": [
+     { "type": "ISBN_10", "identifier": "1476733953" },
+     { "type": "ISBN_13", "identifier": "9781476733951" }
+    ],
+    "pageCount": 528,
+    "categories": ["Fiction / Science Fiction / Apocalyptic & Post-Apocalyptic"]
+   }
+  }
+ ]
+}

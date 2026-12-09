@@ -81,6 +81,10 @@ Added in phase 1 (task 3): reflections, highlights and settings reads and writes
 
 Theme and dark style are also mirrored in `localStorage` so the theme applies before the database opens (no flash on start).
 
+### Pending scans (phase 2)
+
+A scan saved offline is stored as an ordinary `Item` with `match_status: "pending"`, `title: "ISBN …"`, `source: "scan"`, `details.isbn` and the chosen ownership, so it shows in the library and can be edited like any book. When the app opens or comes back online it is looked up and filled in. A scan no catalogue knows gets `details.no_match: true` and is not tried again. The `pending_scans` table is kept (and exported) but unused.
+
 ### JSON backup format
 
 `{ app: "media-library-curator", format: 1, exported_at, items, reflections, queue, highlights, pending_scans, taste_profile, settings }`. Import validates the whole file first and replaces everything in one transaction, so a bad file changes nothing.

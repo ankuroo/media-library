@@ -1,0 +1,11 @@
+// Cloudflare Workers config: serves the static build in dist/. No server code.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "media-library",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // Unknown paths such as /book/<id> get index.html so deep links work.
+    "not_found_handling": "single-page-application"
+  }
+}
