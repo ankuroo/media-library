@@ -1,24 +1,35 @@
-import { useLiveQuery } from "dexie-react-hooks";
-import { repo } from "./data";
-import { Cover } from "./ui/Cover";
-import { EXAMPLE_TONES } from "./domain/cover";
+import { useEffect } from "react";
+import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
+import { Layout } from "./app/Layout";
+import { LibraryScreen } from "./screens/LibraryScreen";
+import { Placeholder } from "./screens/Placeholder";
+import { ToastProvider } from "./ui/toast";
 
-// Temporary cover gallery; replaced by the real screens in task 5.
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
+
 export default function App() {
-  const items = useLiveQuery(() => repo.listItems(), []);
   return (
-    <main style={{ maxWidth: 440, margin: "0 auto", padding: 16 }}>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
-        {items
-          ?.filter((i) => !i.parent_id)
-          .map((i) => <Cover key={i.id} width={92} labels {...i} />)}
-      </div>
-      <p className="label section-label">One motif, seven tones</p>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-        {EXAMPLE_TONES.map((t) => (
-          <Cover key={t} width={50} title="Title" creator="Shirley Jackson" genre="Horror" tone={t} />
-        ))}
-      </div>
-    </main>
+    <BrowserRouter>
+      <ToastProvider>
+        <ScrollToTop />
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<LibraryScreen />} />
+            <Route path="queue" element={<Placeholder title="Up next" />} />
+            <Route path="taste" element={<Placeholder title="Taste" />} />
+            <Route path="settings" element={<Placeholder title="Settings" />} />
+            <Route path="inbox" element={<Placeholder title="Inbox" back />} />
+            <Route path="book/:id" element={<Placeholder title="Book" back />} />
+            <Route path="*" element={<Placeholder title="Not found" back />} />
+          </Route>
+        </Routes>
+      </ToastProvider>
+    </BrowserRouter>
   );
 }
