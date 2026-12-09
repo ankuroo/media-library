@@ -13,6 +13,7 @@ import {
   queryFromParams,
   searchItems,
   tagsInUse,
+  typeTotals,
   type Entry,
   type LibraryFilter,
   type LibraryQuery,
@@ -110,6 +111,11 @@ export function LibraryScreen() {
   const [filtering, setFiltering] = useState(false);
   const [filter, setFilter] = useState<LibraryFilter>("all");
   const [query, setQuery] = useState("");
+  const [searching, setSearching] = useState(false);
+  const closeSearch = () => {
+    setSearching(false);
+    setQuery("");
+  };
   const view = useMemo(() => buildLibraryView(items ?? [], filter, new Date(), lq, reflections ?? [], type), [items, filter, lq, reflections, type]);
   const w = words(type);
   const setLq = (q: LibraryQuery) => setParams(paramsFromQuery(q, type), { replace: true });
@@ -121,11 +127,18 @@ export function LibraryScreen() {
   const refined = isRefined(lq);
   const activeCount = lq.own.length + lq.tags.length + lq.platforms.length + (lq.minRating !== undefined ? 1 : 0) + (lq.worked ? 1 : 0) + (lq.didnt ? 1 : 0);
   const results = useMemo(() => searchItems(items ?? [], query), [items, query]);
+  const perType = useMemo(() => typeTotals(items ?? []), [items]);
 
   if (!items) return <main className="screen" />;
   const { counts, totals, inbox } = view;
   const empty = totals.all === 0 && inbox.count === 0;
   const emptyType = totals.all === 0;
+  const inboxText = [
+    `${inbox.count} ${inbox.count === 1 ? "maybe" : "maybes"} to review`,
+    inbox.games > 0 && (inbox.games === inbox.count ? (inbox.count === 1 ? "it is a game" : "all are games") : `${inbox.games} ${inbox.games === 1 ? "is a game" : "are games"}`),
+  ]
+    .filter(Boolean)
+    .join(" / ");
 
   return (
     <main className="screen">
@@ -135,47 +148,68 @@ export function LibraryScreen() {
             <Icon name="user" />
           </Link>
         }
-        right={<ThemeFlip />}
+        right={
+          <div style={{ display: "flex", gap: 8 }}>
+            <ThemeFlip />
+            <button
+              type="button"
+              className={`btn btn--icon${refined ? " btn--primary" : ""}`}
+              aria-label={refined ? `Filter, ${activeCount} active` : "Filter"}
+              onClick={() => setFiltering(true)}
+            >
+              <Icon name="sliders" />
+            </button>
+          </div>
+        }
       />
-      <div className="page-head">
-        <h1 className="h1">Library</h1>
-        <div style={{ margin: "8px 0 6px" }}>
+      <div className="page-head page-head--library">
+        <div className="title-row">
+          <h1 className="h1">Library</h1>
+          <div className="title-row__tools">
+            <button
+              type="button"
+              className="btn btn--icon btn--tool"
+              aria-label="Search"
+              aria-expanded={searching}
+              aria-pressed={searching}
+              onClick={() => (searching ? closeSearch() : setSearching(true))}
+            >
+              <Icon name="search" size={18} />
+            </button>
+          </div>
+        </div>
+        {searching && (
+          <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10 }}>
+            <label className="search search--plain" style={{ flex: 1 }}>
+              <Icon name="search" size={18} />
+              <span className="visually-hidden">Search</span>
+              <input
+                type="search"
+                placeholder={type === "game" ? "Search title, developer, tag" : "Search title, author, tag"}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => e.key === "Escape" && closeSearch()}
+                autoComplete="off"
+                autoFocus
+              />
+            </label>
+            <button type="button" className="btn btn--icon btn--tool" aria-label="Close search" onClick={closeSearch}>
+              <Icon name="x" size={18} />
+            </button>
+          </div>
+        )}
+        <div style={{ marginTop: 12 }}>
           <Segmented
-            start
+            fill
             label="Books or games"
             value={type}
             onChange={setType}
             options={[
-              { value: "book", label: "Books" },
-              { value: "game", label: "Games" },
+              { value: "book", label: <>Books <span className="chip__n">{perType.book}</span></> },
+              { value: "game", label: <>Games <span className="chip__n">{perType.game}</span></> },
             ]}
           />
         </div>
-        <p className="meta">
-          {totals.all} {totals.all === 1 ? w.one : w.many} / {totals.unread} {w.unread.toLowerCase()} / {totals.wishlist} wishlist
-        </p>
-      </div>
-
-      <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-        <label className="search" style={{ flex: 1 }}>
-          <Icon name="search" size={18} />
-          <span className="visually-hidden">Search</span>
-          <input
-            type="search"
-            placeholder={type === "game" ? "Search title, developer, tag" : "Search title, author, tag"}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            autoComplete="off"
-          />
-        </label>
-        <button
-          type="button"
-          className={`btn btn--icon${refined ? " btn--primary" : ""}`}
-          aria-label={refined ? `Filter, ${activeCount} active` : "Filter"}
-          onClick={() => setFiltering(true)}
-        >
-          <Icon name="sliders" />
-        </button>
       </div>
 
       {query.trim() ? (
@@ -202,24 +236,10 @@ export function LibraryScreen() {
           {refined && <ActiveFilters q={lq} type={type} onChange={setLq} />}
 
           {inbox.count > 0 && !refined && (
-            <Link to="/inbox" className="inbox-card">
-              <Icon name="inbox" size={20} />
-              <span className="row__main">
-                <span className="label" style={{ color: "var(--ink)", display: "block" }}>
-                  {inbox.count} {inbox.count === 1 ? "maybe" : "maybes"} to review
-                </span>
-                {(inbox.games > 0 || inbox.stale > 0) && (
-                  <span className="note" style={{ display: "block" }}>
-                    {[
-                      inbox.games > 0 && (inbox.games === inbox.count ? (inbox.count === 1 ? "It is a game" : "All are games") : `${inbox.games} ${inbox.games === 1 ? "is a game" : "are games"}`),
-                      inbox.stale > 0 && `${inbox.stale} ${inbox.stale === 1 ? "is" : "are"} older than 30 days`,
-                    ]
-                      .filter(Boolean)
-                      .join(" / ")}
-                  </span>
-                )}
-              </span>
-              <span className="btn btn--small">Review</span>
+            <Link to="/inbox" className="inbox-card" aria-label={`${inboxText}. Review`}>
+              <Icon name="inbox" size={16} />
+              <span className="inbox-card__text label">{inboxText}</span>
+              <span className="link">Review</span>
             </Link>
           )}
 
