@@ -1,7 +1,12 @@
 // Pure view logic for the Library screen.
-import type { Item, Ownership, ReadStatus, Reflection } from "../data/types";
+import { PLATFORMS, type Item, type MediaType, type Ownership, type Platform, type ReadStatus, type Reflection } from "../data/types";
 import { contentsByParent, effectiveStatus } from "./collections";
 import { daysBetween } from "./dates";
+import { platformsOf, words } from "./games";
+
+/** The Library shows one type at a time; Books and Games switch under the title. */
+export type LibraryType = Extract<MediaType, "book" | "game">;
+export const typeFromParams = (p: URLSearchParams): LibraryType => (p.get("type") === "game" ? "game" : "book");
 
 export type LibraryFilter = "all" | "reading" | "unread" | "wishlist" | "finished";
 export const LIBRARY_FILTERS: { key: LibraryFilter; label: string }[] = [
@@ -11,6 +16,12 @@ export const LIBRARY_FILTERS: { key: LibraryFilter; label: string }[] = [
   { key: "wishlist", label: "Wishlist" },
   { key: "finished", label: "Finished" },
 ];
+
+/** The status chips in the words of a type. */
+export function libraryFilters(type: LibraryType): { key: LibraryFilter; label: string }[] {
+  const w = words(type);
+  return LIBRARY_FILTERS.map((f) => (f.key === "reading" ? { ...f, label: w.doing } : f.key === "unread" ? { ...f, label: w.unread } : f));
+}
 
 export const INBOX_STALE_DAYS = 30;
 
@@ -27,7 +38,8 @@ export interface LibraryView {
   totals: Record<LibraryFilter, number>;
   readingNow?: Entry;
   sections: { title: string; entries: Entry[] }[];
-  inbox: { count: number; stale: number };
+  /** The Inbox holds every type; `games` says how many are games. */
+  inbox: { count: number; stale: number; games: number };
 }
 
 const isOwned = (i: Item) => i.ownership === "owned" || i.ownership === "borrowed";
@@ -52,11 +64,13 @@ export function matchesFilter(e: Entry, f: LibraryFilter): boolean {
   }
 }
 
-/** Top-level library entries: excludes the Inbox, collection contents and (unless asked) passed items. */
-export function libraryEntries(items: Item[], includePassed = false): Entry[] {
+const isType = (i: Item, type: LibraryType) => (type === "game" ? i.type === "game" : i.type !== "game");
+
+/** Top-level library entries of one type: excludes the Inbox, collection contents and (unless asked) passed items. */
+export function libraryEntries(items: Item[], includePassed = false, type: LibraryType = "book"): Entry[] {
   const kids = contentsByParent(items);
   return items
-    .filter((i) => !i.parent_id && i.ownership !== "inbox" && (includePassed || i.ownership !== "passed"))
+    .filter((i) => !i.parent_id && isType(i, type) && i.ownership !== "inbox" && (includePassed || i.ownership !== "passed"))
     .map((item) => {
       const contents = kids.get(item.id) ?? [];
       return { item, contents, status: effectiveStatus(item, contents) };
@@ -67,31 +81,37 @@ export function libraryEntries(items: Item[], includePassed = false): Entry[] {
 export interface LibraryQuery {
   own: Ownership[];
   tags: string[];
+  /** Games owned on or played on any of these. */
+  platforms: Platform[];
   minRating?: number;
   /** A reflection answer under "What worked", from a Taste chip. */
   worked?: string;
   didnt?: string;
 }
 
-export const EMPTY_QUERY: LibraryQuery = { own: [], tags: [] };
+export const EMPTY_QUERY: LibraryQuery = { own: [], tags: [], platforms: [] };
 export const FILTER_OWNERSHIP: Ownership[] = ["owned", "borrowed", "wishlist", "passed"];
 
-export const isRefined = (q: LibraryQuery) => q.own.length > 0 || q.tags.length > 0 || q.minRating !== undefined || !!q.worked || !!q.didnt;
+export const isRefined = (q: LibraryQuery) => q.own.length > 0 || q.tags.length > 0 || q.platforms.length > 0 || q.minRating !== undefined || !!q.worked || !!q.didnt;
 
 export function queryFromParams(p: URLSearchParams): LibraryQuery {
   const own = (p.get("own") ?? "").split(",").filter((o): o is Ownership => (FILTER_OWNERSHIP as string[]).includes(o));
   const rating = Number(p.get("rating"));
+  const platforms = (p.get("platform") ?? "").split(",").filter((x): x is Platform => (PLATFORMS as string[]).includes(x));
   return {
     own,
     tags: p.getAll("tag").filter(Boolean),
+    platforms,
     minRating: rating >= 1 && rating <= 5 ? rating : undefined,
     worked: p.get("worked") || undefined,
     didnt: p.get("didnt") || undefined,
   };
 }
 
-export function paramsFromQuery(q: LibraryQuery): URLSearchParams {
+export function paramsFromQuery(q: LibraryQuery, type: LibraryType = "book"): URLSearchParams {
   const p = new URLSearchParams();
+  if (type === "game") p.set("type", "game");
+  if (q.platforms.length) p.set("platform", q.platforms.join(","));
   if (q.own.length) p.set("own", q.own.join(","));
   for (const t of q.tags) p.append("tag", t);
   if (q.minRating !== undefined) p.set("rating", String(q.minRating));
@@ -109,6 +129,7 @@ export function refine(entries: Entry[], q: LibraryQuery, reflections: Reflectio
     const all = [e.item, ...e.contents];
     if (q.own.length && !q.own.includes(e.item.ownership)) return false;
     if (q.tags.length && !q.tags.every((t) => e.item.tags.includes(t))) return false;
+    if (q.platforms.length && !platformsOf(e.item).some((p) => q.platforms.includes(p))) return false;
     if (q.minRating !== undefined && !all.some((i) => (i.rating ?? 0) >= q.minRating!)) return false;
     if (worked && !all.some((i) => worked.has(i.id))) return false;
     if (didnt && !all.some((i) => didnt.has(i.id))) return false;
@@ -116,22 +137,29 @@ export function refine(entries: Entry[], q: LibraryQuery, reflections: Reflectio
   });
 }
 
-/** Tags in use on library books, most used first. */
-export function tagsInUse(items: Item[]): string[] {
+/** Tags in use on library books (or games), most used first. */
+export function tagsInUse(items: Item[], type: LibraryType = "book"): string[] {
   const n = new Map<string, number>();
-  for (const i of items) if (!i.parent_id && i.ownership !== "inbox") for (const t of i.tags) n.set(t, (n.get(t) ?? 0) + 1);
+  for (const i of items) if (!i.parent_id && isType(i, type) && i.ownership !== "inbox") for (const t of i.tags) n.set(t, (n.get(t) ?? 0) + 1);
   return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([t]) => t);
 }
 
-export function buildLibraryView(items: Item[], filter: LibraryFilter, now = new Date(), query: LibraryQuery = EMPTY_QUERY, reflections: Reflection[] = []): LibraryView {
+export function buildLibraryView(
+  items: Item[],
+  filter: LibraryFilter,
+  now = new Date(),
+  query: LibraryQuery = EMPTY_QUERY,
+  reflections: Reflection[] = [],
+  type: LibraryType = "book",
+): LibraryView {
   const refined = isRefined(query);
-  const all = refined ? refine(libraryEntries(items, query.own.includes("passed")), query, reflections) : libraryEntries(items);
+  const all = refined ? refine(libraryEntries(items, query.own.includes("passed"), type), query, reflections) : libraryEntries(items, false, type);
   const countOf = (entries: Entry[]) =>
     Object.fromEntries(LIBRARY_FILTERS.map(({ key }) => [key, entries.filter((e) => matchesFilter(e, key)).length])) as Record<LibraryFilter, number>;
   const counts = countOf(all);
-  const totals = refined ? countOf(libraryEntries(items)) : counts;
+  const totals = refined ? countOf(libraryEntries(items, false, type)) : counts;
   const inboxItems = items.filter((i) => i.ownership === "inbox" && !i.parent_id);
-  const inbox = { count: inboxItems.length, stale: inboxItems.filter((i) => isStale(i, now)).length };
+  const inbox = { count: inboxItems.length, stale: inboxItems.filter((i) => isStale(i, now)).length, games: inboxItems.filter((i) => i.type === "game").length };
 
   if (filter !== "all" || refined) {
     return { counts, totals, inbox, sections: [{ title: "", entries: all.filter((e) => matchesFilter(e, filter)).sort(byTitle) }] };
@@ -147,7 +175,7 @@ export function buildLibraryView(items: Item[], filter: LibraryFilter, now = new
   const sections = [
     { title: "Also in progress", entries: reading.slice(1) },
     {
-      title: "Owned, still to read",
+      title: words(type).stillTo,
       entries: rest.filter(
         (e) => isOwned(e.item) && (e.status === "unread" || (e.status === "in_progress" && e.item.track_mode === "each_story")),
       ),

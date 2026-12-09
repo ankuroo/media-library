@@ -21,6 +21,7 @@ import { Sheet } from "../ui/Sheet";
 import { useToast } from "../ui/toast";
 import { BackButton, TopBar } from "../ui/TopBar";
 import { CollectionScreen } from "./CollectionScreen";
+import { GameDetailScreen } from "./GameDetailScreen";
 
 /** Where a book came from, in words. "manual" is the default and not worth showing. */
 export function sourceText(source?: string): string | undefined {
@@ -135,6 +136,7 @@ export function BookDetailScreen() {
         </div>
       </main>
     );
+  if (item.type === "game") return <GameDetailScreen key={item.id} item={item} />;
   if (isCollection(item)) return <CollectionScreen item={item} contents={contents} />;
 
   const status = effectiveStatus(item, contents);

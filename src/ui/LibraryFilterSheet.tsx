@@ -1,5 +1,6 @@
-import type { Ownership } from "../data/types";
-import { FILTER_OWNERSHIP, type LibraryQuery } from "../domain/library";
+import { PLATFORMS, type Ownership } from "../data/types";
+import { PLATFORM_LABEL, words } from "../domain/games";
+import { EMPTY_QUERY, FILTER_OWNERSHIP, type LibraryQuery, type LibraryType } from "../domain/library";
 import { OWNERSHIP_LABEL } from "./ItemPills";
 import { Sheet } from "./Sheet";
 
@@ -14,12 +15,14 @@ const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x
 
 /** Ownership, tags and minimum rating. Changes apply at once; the list behind updates live. */
 export function LibraryFilterSheet({
+  type = "book",
   query,
   tags,
   matching,
   onChange,
   onClose,
 }: {
+  type?: LibraryType;
   query: LibraryQuery;
   tags: string[];
   matching: number;
@@ -29,6 +32,22 @@ export function LibraryFilterSheet({
   return (
     <Sheet label="Filter the library" onClose={onClose}>
       <h2 className="h2">Filter</h2>
+
+      {type === "game" && (
+        <>
+          <p className="label section-label">Platform</p>
+          <div className="chips chips--wrap" role="group" aria-label="Platform">
+            {PLATFORMS.map((p) => (
+              <button key={p} type="button" className="chip" aria-pressed={query.platforms.includes(p)} onClick={() => onChange({ ...query, platforms: toggle(query.platforms, p) })}>
+                {PLATFORM_LABEL[p]}
+              </button>
+            ))}
+          </div>
+          <p className="note" style={{ marginTop: 6 }}>
+            Games you own on, or play on, any of these.
+          </p>
+        </>
+      )}
 
       <p className="label section-label">Ownership</p>
       <div className="chips chips--wrap" role="group" aria-label="Ownership">
@@ -65,15 +84,15 @@ export function LibraryFilterSheet({
           ))}
         </div>
       ) : (
-        <p className="note">No tags yet. Add them on a book's page.</p>
+        <p className="note">No tags yet. Add them on a {words(type).one}'s page.</p>
       )}
 
       <div style={{ display: "flex", gap: 12, marginTop: 22 }}>
-        <button type="button" className="btn" style={{ flex: 1 }} onClick={() => onChange({ own: [], tags: [] })}>
+        <button type="button" className="btn" style={{ flex: 1 }} onClick={() => onChange(EMPTY_QUERY)}>
           Clear
         </button>
         <button type="button" className="btn btn--primary" style={{ flex: 1.4 }} onClick={onClose}>
-          Show {matching} {matching === 1 ? "book" : "books"}
+          Show {matching} {matching === 1 ? words(type).one : words(type).many}
         </button>
       </div>
     </Sheet>

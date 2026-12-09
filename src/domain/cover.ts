@@ -32,6 +32,17 @@ export const GENRE_MOTIFS: Record<string, Motif> = {
   literary: "ring",
   adventure: "split",
   thriller: "dots",
+  // Games (phase 3a starting list; placeholders like the book motifs)
+  action: "split",
+  rpg: "ring",
+  strategy: "bars",
+  platformer: "bars",
+  shooter: "dots",
+  puzzle: "ring",
+  simulation: "bars",
+  "sports and racing": "split",
+  roguelike: "arch",
+  cosy: "sun",
 };
 export const EXAMPLE_GENRES = ["Horror", "Fantasy", "Sci-fi", "Literary", "Adventure", "Thriller"];
 
@@ -43,8 +54,12 @@ export const TONE_DETAILS: Record<string, ToneDetail> = {
   dreamlike: "soft-wash",
   bleak: "drained",
   playful: "small-dots",
+  // Games
+  bright: "small-dots",
+  dark: "dark-edge",
+  calm: "soft-wash",
 };
-export const EXAMPLE_TONES = Object.keys(TONE_DETAILS);
+export const EXAMPLE_TONES = ["gothic", "uneasy", "tense", "epic", "dreamlike", "bleak", "playful"];
 
 const MOTIFS: Motif[] = ["arch", "sun", "bars", "split", "dots", "ring"];
 

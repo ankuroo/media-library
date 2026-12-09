@@ -1,8 +1,11 @@
 import {
   FORMS,
   MATCH_STATUSES,
+  HERO_MODES,
   MEDIA_TYPES,
   OWNERSHIPS,
+  PLATFORMS,
+  STORES,
   STATUSES,
   TRACK_MODES,
   type ExportFile,
@@ -38,7 +41,30 @@ function checkItem(v: unknown, i: number): Item {
   if (!isObj(v.details)) fail(w, "details must be an object");
   for (const k of ["genre", "tone", "started_at", "finished_at", "notes", "source", "recommended_by", "parent_id", "url", "length", "passed_reason"])
     if (!optStr(v[k])) fail(w, `${k} must be text`);
+  if (v.type === "game") checkGameDetails(v.details, w);
   return v as unknown as Item;
+}
+
+const HEX = /^#[0-9a-f]{6}$/i;
+const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+function checkGameDetails(d: Rec, w: string) {
+  for (const k of ["owned_on", "plays_on"])
+    if (d[k] !== undefined && !(Array.isArray(d[k]) && (d[k] as unknown[]).every((p) => PLATFORMS.includes(p as never))))
+      fail(w, `${k} has an unknown platform`);
+  if (d.store !== undefined && !STORES.includes(d.store as never)) fail(w, `unknown store ${String(d.store)}`);
+  for (const k of ["hours_played", "time_to_beat"])
+    if (d[k] !== undefined && !(isNum(d[k]) && (d[k] as number) >= 0)) fail(w, `${k} must be a number of hours`);
+  if (d.palette !== undefined) {
+    const p = d.palette;
+    if (!isObj(p) || !isStr(p.base) || !HEX.test(p.base) || !Array.isArray(p.accents) || p.accents.length !== 3 || !p.accents.every((a) => isStr(a) && HEX.test(a)))
+      fail(w, "palette must be a base and three accent colours");
+  }
+  if (d.hero !== undefined) {
+    const h = d.hero;
+    if (!isObj(h) || !HERO_MODES.includes(h.mode as never) || !optStr(h.svg) || !optStr(h.own_svg) || !isNum(h.colours) || !isNum(h.simplify))
+      fail(w, "hero is malformed");
+  }
 }
 
 /** Parses and validates a JSON backup. Throws ImportError with a readable reason. */
@@ -50,7 +76,7 @@ export function parseExport(json: string): ExportFile {
     throw new ImportError("This file is not valid JSON.");
   }
   if (!isObj(data) || data.app !== "media-library-curator") throw new ImportError("This is not a Library backup file.");
-  if (data.format !== 1) throw new ImportError(`Backup format ${String(data.format)} is not supported.`);
+  if (data.format !== 1 && data.format !== 2) throw new ImportError(`Backup format ${String(data.format)} is not supported.`);
   if (!Array.isArray(data.items)) fail("items", "missing");
   const items = data.items.map(checkItem);
 
@@ -92,7 +118,7 @@ export function parseExport(json: string): ExportFile {
 
   return {
     app: "media-library-curator",
-    format: 1,
+    format: data.format,
     exported_at: isStr(data.exported_at) ? data.exported_at : "",
     items,
     reflections: reflections as ExportFile["reflections"],

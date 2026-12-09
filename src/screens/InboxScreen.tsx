@@ -9,7 +9,8 @@ import { daysBetween } from "../domain/dates";
 import { bookPath } from "../ui/BookRow";
 import { Cover } from "../ui/Cover";
 import { Icon } from "../ui/Icon";
-import { FindBookSheet } from "../ui/FindBookSheet";
+import { FindSheet } from "../ui/FindGameSheet";
+import { words } from "../domain/games";
 import { Sheet } from "../ui/Sheet";
 import { useToast } from "../ui/toast";
 import { BackButton, TopBar } from "../ui/TopBar";
@@ -38,13 +39,14 @@ function InboxCard({ item, onPass, onFind }: { item: Item; onPass: (i: Item) => 
             {item.title}
           </div>
           <div className="meta" style={{ marginTop: 3 }}>
-            {item.creator || "Author unknown"}
+            {item.creator || words(item.type).creatorUnknown}
           </div>
           <p className="note" style={{ marginTop: 6 }}>
             {originLine(item)}
           </p>
           <div className="pills" style={{ marginTop: 8 }}>
             <span className="pill pill--inbox">Inbox</span>
+            {item.type === "game" && <span className="pill pill--quiet">Game</span>}
             {item.match_status === "unverified" && <span className="pill pill--pending">Needs details</span>}
             {stale && <span className="pill pill--old">{daysBetween(item.added_at)} days</span>}
             {item.details.example && <span className="pill pill--example">Example</span>}
@@ -59,7 +61,7 @@ function InboxCard({ item, onPass, onFind }: { item: Item; onPass: (i: Item) => 
           Pass
         </button>
         <button type="button" className="btn btn--small" style={{ flex: 1.2 }} onClick={() => onFind(item)}>
-          Find book
+          {item.type === "game" ? "Find game" : "Find book"}
         </button>
       </div>
     </article>
@@ -124,7 +126,7 @@ export function InboxScreen() {
             Nothing waiting
           </div>
           <p className="note" style={{ marginTop: 6 }}>
-            Maybes land here when you add a book you have only heard about.
+            Maybes land here when you add a book or game you have only heard about.
           </p>
         </div>
       )}
@@ -158,7 +160,7 @@ export function InboxScreen() {
         </div>
       )}
 
-      {finding && <FindBookSheet item={finding} onClose={() => setFinding(null)} />}
+      {finding && <FindSheet item={finding} onClose={() => setFinding(null)} />}
 
       {reasonFor && (
         <Sheet label="Why pass?" onClose={() => setReasonFor(null)}>

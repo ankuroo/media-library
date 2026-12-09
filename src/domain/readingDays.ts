@@ -23,6 +23,8 @@ export function readingEvents(before: Item | undefined, after: Item, on = today(
   const pagesAfter = after.details.pages_read ?? 0;
   const finishing = after.status === "finished" && before?.status !== "finished";
   if (pagesAfter > pagesBefore && !finishing) add(on);
+  // Logging hours on a game counts as a day played.
+  if ((after.details.hours_played ?? 0) > (before?.details.hours_played ?? 0) && !finishing) add(on);
   if (after.status === "dropped" && before?.status !== "dropped") add(on);
   return dedupe(out);
 }

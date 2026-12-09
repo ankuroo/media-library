@@ -15,7 +15,7 @@ export function NavBar({ onAdd }: { onAdd: () => void }) {
     <nav className="nav" aria-label="Main">
       <Tab to="/" icon="book" label="Library" />
       <Tab to="/queue" icon="queue" label="Queue" />
-      <button type="button" className="nav__scan" aria-label="Add a book" onClick={onAdd}>
+      <button type="button" className="nav__scan" aria-label="Add" onClick={onAdd}>
         <Icon name="scan" size={26} />
       </button>
       <Tab to="/taste" icon="leaf" label="Taste" />

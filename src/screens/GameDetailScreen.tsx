@@ -1,0 +1,632 @@
+import { useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { addToQueue, deleteWithUndo, removeFromQueue, saveReflection, updateItem } from "../app/actions";
+import { readGameArt, setOwnImage, useArtUpgrade } from "../app/games";
+import { useQueue, useReflections } from "../app/hooks";
+import { useGameTheme } from "../app/useGameTheme";
+import type { HeroMode, Item, Ownership, Platform, Store } from "../data/types";
+import { shortDate } from "../domain/dates";
+import { withGeneratedPalette } from "../domain/gameMatch";
+import { addHours, formatHours, heroOf, STORE_LABEL, PLATFORM_LABEL, words } from "../domain/games";
+import { generatedPalette } from "../domain/palette";
+import { drop, finish, markUnread, startReading } from "../domain/transitions";
+import { Cover } from "../ui/Cover";
+import { EarlierReflections } from "../ui/EarlierReflections";
+import { FindGameSheet } from "../ui/FindGameSheet";
+import { Icon } from "../ui/Icon";
+import { ItemPills } from "../ui/ItemPills";
+import { LookSheet } from "../ui/LookSheet";
+import { PlatformPicker, StorePicker } from "../ui/PlatformPicker";
+import { Rating } from "../ui/Rating";
+import { RawgCredit } from "../ui/RawgCredit";
+import { ReflectionSheet, type ReflectionResult } from "../ui/ReflectionSheet";
+import { Segmented } from "../ui/Segmented";
+import { Sheet } from "../ui/Sheet";
+import { useToast } from "../ui/toast";
+import { BackButton, TopBar } from "../ui/TopBar";
+import { NoteField, sourceText } from "./BookDetailScreen";
+
+type Panel = null | "finish" | "drop" | "look" | "more" | "edit" | "confirm-delete" | "find" | "palette" | "hours";
+
+const OWN_CHOICES: { value: Ownership; label: string }[] = [
+  { value: "wishlist", label: "Wishlist" },
+  { value: "owned", label: "Owned" },
+  { value: "borrowed", label: "Borrowed" },
+];
+
+/** An SVG string as an image source: shown, never run. */
+const svgSrc = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+
+/** The hero at the top of the page. Falls back to Converted, then to the generated cover. */
+function Hero({ item, mode }: { item: Item; mode: HeroMode }) {
+  const hero = heroOf(item);
+  const [broken, setBroken] = useState(false);
+  let src: string | undefined;
+  if (mode === "original" && item.details.image_url && !broken) src = item.details.image_url;
+  else if (mode === "own" && hero.own_svg) src = svgSrc(hero.own_svg);
+  if (!src && hero.svg) src = svgSrc(hero.svg);
+  return (
+    <div className="game-hero" aria-hidden="true">
+      {src ? (
+        <img
+          key={src}
+          src={src}
+          alt=""
+          crossOrigin={src.startsWith("http") ? "anonymous" : undefined}
+          onError={() => setBroken(true)}
+          decoding="async"
+        />
+      ) : (
+        <div className="game-hero__cover">
+          <Cover width={104} labels {...item} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Swatches({ item }: { item: Item }) {
+  const p = item.details.palette ?? generatedPalette(item);
+  return (
+    <span className="swatches" aria-hidden="true">
+      {[p.base, ...p.accents].map((c, i) => (
+        <span key={i} className="swatch" style={{ background: c }} />
+      ))}
+    </span>
+  );
+}
+
+/** Pick the image the colours come from, and tune the Converted look. */
+function PaletteSheet({ item, onClose }: { item: Item; onClose: () => void }) {
+  const toast = useToast();
+  const hero = heroOf(item);
+  const [busy, setBusy] = useState(false);
+  const p = item.details.palette;
+  const sources = [item.details.image_url, ...(item.details.screenshots ?? [])].filter((s): s is string => !!s);
+  const online = navigator.onLine;
+  const run = async (opts: Parameters<typeof readGameArt>[1], done: string) => {
+    setBusy(true);
+    const ok = await readGameArt(item.id, opts);
+    setBusy(false);
+    toast(ok ? done : "Could not read that image. The colours stay as they were.");
+  };
+  return (
+    <Sheet label="Palette" onClose={onClose}>
+      <h2 className="h2">Palette</h2>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 12 }}>
+        <Swatches item={item} />
+        <span className="meta">{p?.generated || !p ? "Generated from genre, tone and title" : "Base and three accents from the artwork"}</span>
+      </div>
+
+      {sources.length > 0 ? (
+        <>
+          <p className="label section-label">Take the colours from</p>
+          {!online && <p className="note">Needs a connection to read another image.</p>}
+          <div className="source-grid">
+            {sources.map((s, i) => (
+              <button
+                key={s}
+                type="button"
+                className="source"
+                aria-pressed={p?.source_image_id === s}
+                aria-label={i === 0 ? "Main image" : `Screenshot ${i}`}
+                disabled={busy || !online}
+                onClick={() => void run({ source: s }, "Colours updated.")}
+              >
+                <img src={s} alt="" crossOrigin="anonymous" loading="lazy" />
+                <span className="meta">{i === 0 ? "Main" : `Shot ${i}`}</span>
+              </button>
+            ))}
+          </div>
+          {p?.source_image_id && p.source_image_id !== item.details.image_url && (
+            <button type="button" className="link" style={{ marginTop: 10 }} disabled={busy || !online} onClick={() => void run({ source: item.details.image_url }, "Back to the main image.")}>
+              Reset to the main image
+            </button>
+          )}
+
+          <p className="label section-label">Converted look</p>
+          <div className="row" style={{ padding: "6px 0" }}>
+            <span className="row__main title">Colours</span>
+            <Segmented
+              label="Colours"
+              value={String(hero.colours)}
+              onChange={(v) => void run({ colours: Number(v) }, "Hero redrawn.")}
+              options={[
+                { value: "5", label: "5" },
+                { value: "7", label: "7" },
+                { value: "9", label: "9" },
+              ]}
+            />
+          </div>
+          <div className="row" style={{ padding: "6px 0" }}>
+            <span className="row__main title">Detail</span>
+            <Segmented
+              label="Detail"
+              value={String(hero.simplify)}
+              onChange={(v) => void run({ simplify: Number(v) }, "Hero redrawn.")}
+              options={[
+                { value: "1", label: "More" },
+                { value: "2", label: "Normal" },
+                { value: "3", label: "Less" },
+              ]}
+            />
+          </div>
+          {busy && <p className="meta">Reading the artwork…</p>}
+        </>
+      ) : (
+        <p className="note" style={{ marginTop: 12 }}>
+          No artwork yet. {item.details.rawg_id ? "" : "Find the game on RAWG to take colours from its art."}
+        </p>
+      )}
+      <button type="button" className="btn btn--block" style={{ marginTop: 20 }} onClick={onClose}>
+        Done
+      </button>
+    </Sheet>
+  );
+}
+
+function HoursSheet({ item, onClose }: { item: Item; onClose: () => void }) {
+  const toast = useToast();
+  const [custom, setCustom] = useState("");
+  const log = async (h: number) => {
+    const next = await updateItem(item.id, (i) => addHours(i, h));
+    onClose();
+    if (next?.details.hours_played) toast(`Logged. ${formatHours(next.details.hours_played)} in all.`);
+  };
+  const n = Number(custom.replace(",", "."));
+  return (
+    <Sheet label="Log hours" onClose={onClose}>
+      <h2 className="h2">Log hours</h2>
+      <p className="note" style={{ marginTop: 6 }}>
+        Optional. Adds to the total{item.details.hours_played ? ` of ${formatHours(item.details.hours_played)}` : ""}.
+      </p>
+      <div className="chips chips--wrap" style={{ marginTop: 12 }}>
+        {[0.5, 1, 2, 3].map((h) => (
+          <button key={h} type="button" className="chip" onClick={() => void log(h)}>
+            + {formatHours(h)}
+          </button>
+        ))}
+      </div>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (n > 0) void log(n);
+        }}
+        style={{ display: "flex", gap: 10, alignItems: "flex-end", marginTop: 6 }}
+      >
+        <label className="field" style={{ flex: 1 }}>
+          <span className="label">Other</span>
+          <input className="input mono" inputMode="decimal" value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="Hours" />
+        </label>
+        <button type="submit" className="btn btn--primary" disabled={!(n > 0)}>
+          Add
+        </button>
+      </form>
+      {item.details.hours_played ? (
+        <button
+          type="button"
+          className="link"
+          style={{ marginTop: 14 }}
+          onClick={() =>
+            void updateItem(item.id, (i) => ({ ...i, details: { ...i.details, hours_played: undefined } })).then(() => {
+              onClose();
+              toast("Hours cleared.");
+            })
+          }
+        >
+          Clear the hours
+        </button>
+      ) : null}
+    </Sheet>
+  );
+}
+
+function EditGame({ item, onClose }: { item: Item; onClose: () => void }) {
+  const [title, setTitle] = useState(item.title);
+  const [developer, setDeveloper] = useState(item.creator);
+  const [year, setYear] = useState(item.details.released ? String(item.details.released) : "");
+  const [owned, setOwned] = useState<Platform[]>(item.details.owned_on ?? []);
+  const [store, setStore] = useState<Store | undefined>(item.details.store);
+  const save = async () => {
+    const n = parseInt(year, 10);
+    await updateItem(item.id, (i) =>
+      withGeneratedPalette({
+        ...i,
+        title: title.trim(),
+        creator: developer.trim(),
+        details: { ...i.details, owned_on: owned.length ? owned : undefined, store, released: n > 1950 && n < 2100 ? n : undefined },
+      }),
+    );
+    onClose();
+  };
+  return (
+    <Sheet label="Edit details" onClose={onClose}>
+      <h2 className="h2">Edit details</h2>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (title.trim()) void save();
+        }}
+      >
+        <label className="field">
+          <span className="label">Title</span>
+          <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} required />
+        </label>
+        <label className="field">
+          <span className="label">Developer</span>
+          <input className="input" value={developer} onChange={(e) => setDeveloper(e.target.value)} />
+        </label>
+        <label className="field">
+          <span className="label">Year</span>
+          <input className="input mono" inputMode="numeric" value={year} onChange={(e) => setYear(e.target.value)} />
+        </label>
+        <PlatformPicker label="You have it on" value={owned} onChange={setOwned} />
+        <StorePicker value={store} onChange={setStore} />
+        <button type="submit" className="btn btn--primary btn--block" style={{ marginTop: 18 }} disabled={!title.trim()}>
+          Save
+        </button>
+      </form>
+    </Sheet>
+  );
+}
+
+/** A game's own page, themed from its artwork (spec 2.5): the one deliberately bold page. */
+export function GameDetailScreen({ item }: { item: Item }) {
+  const queue = useQueue();
+  const reflections = useReflections(item.id);
+  const toast = useToast();
+  const nav = useNavigate();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [panel, setPanel] = useState<Panel>(null);
+  const [converting, setConverting] = useState(false);
+  useGameTheme(item.details.palette ?? generatedPalette(item));
+  useArtUpgrade(item);
+
+  const w = words("game");
+  const hero = heroOf(item);
+  const status = item.status;
+  const inQueue = queue?.some((q) => q.item_id === item.id) ?? false;
+  const reflection = reflections?.at(-1);
+  const undecided = item.ownership === "inbox" || item.ownership === "passed";
+  const close = () => setPanel(null);
+  const save = (change: (i: Item) => Item) => updateItem(item.id, change);
+  const d = item.details;
+
+  const setHero = (mode: HeroMode) => {
+    if (mode === "own" && !hero.own_svg) {
+      fileRef.current?.click();
+      return;
+    }
+    void save((i) => ({ ...i, details: { ...i.details, hero: { ...heroOf(i), mode } } }));
+  };
+  const onOwnFile = async (file: File | undefined) => {
+    if (fileRef.current) fileRef.current.value = "";
+    if (!file) return;
+    setConverting(true);
+    const ok = await setOwnImage(item.id, file);
+    setConverting(false);
+    toast(ok ? "Your image is converted. It stays on this device." : "That image could not be read.");
+  };
+
+  const onStart = async () => {
+    await save((i) => startReading(i));
+    await removeFromQueue(item.id);
+    toast(w.started);
+  };
+  const onToggleQueue = async () => {
+    if (inQueue) {
+      await removeFromQueue(item.id);
+      toast("Removed from the queue.", [{ label: "Undo", run: () => void addToQueue(item.id) }]);
+    } else {
+      await addToQueue(item.id);
+      toast("Added to the queue.");
+    }
+  };
+  const onReflect = (kind: "finished" | "dropped") => async (r: ReflectionResult) => {
+    const before = item;
+    await save((i) => (kind === "finished" ? finish(i, r.date, r.rating) : drop(i, r.rating)));
+    if (r.reflection) await saveReflection(item.id, r.reflection, before.status === kind ? reflection : undefined, kind);
+    if (before.status !== kind) await removeFromQueue(item.id);
+    close();
+    toast(before.status === kind ? "Reflection saved." : kind === "finished" ? "Marked as finished." : "Marked as dropped.");
+  };
+  const onDelete = async () => {
+    close();
+    const undo = await deleteWithUndo(item.id);
+    nav(-1);
+    toast(`Deleted ${item.title}.`, [{ label: "Undo", run: () => void undo() }]);
+  };
+
+  let actions: React.ReactNode;
+  if (undecided) {
+    actions = (
+      <>
+        <button type="button" className="btn" onClick={() => void save((i) => ({ ...i, ownership: "passed" })).then(() => toast("Passed."))}>
+          Pass
+        </button>
+        <button type="button" className="btn btn--primary" onClick={() => void save((i) => ({ ...i, ownership: "wishlist" })).then(() => toast("Kept. Moved to your wishlist."))}>
+          Keep
+        </button>
+      </>
+    );
+  } else if (status === "unread" || status === "in_progress") {
+    actions = (
+      <>
+        <button type="button" className="btn" onClick={onToggleQueue}>
+          {inQueue ? "In queue" : "Add to queue"}
+        </button>
+        {status === "unread" ? (
+          <button type="button" className="btn btn--primary" onClick={onStart}>
+            {w.start}
+          </button>
+        ) : (
+          <button type="button" className="btn btn--primary" onClick={() => setPanel("finish")}>
+            <Icon name="check" size={18} /> Mark as finished
+          </button>
+        )}
+      </>
+    );
+  } else {
+    actions = (
+      <>
+        {status === "dropped" && (
+          <button type="button" className="btn" onClick={onStart}>
+            Start again
+          </button>
+        )}
+        <button type="button" className="btn btn--primary" onClick={() => setPanel(status === "finished" ? "finish" : "drop")}>
+          Edit reflection
+        </button>
+      </>
+    );
+  }
+
+  const meta = [item.creator || w.creatorUnknown, item.started_at && `Started ${shortDate(item.started_at)}`, item.finished_at && `Finished ${shortDate(item.finished_at)}`].filter(Boolean);
+  const facts = [
+    d.released && `Released ${d.released}`,
+    d.time_to_beat && `About ${formatHours(d.time_to_beat)} to beat (RAWG average)`,
+    d.owned_on?.length && `You have it on ${d.owned_on.map((p) => PLATFORM_LABEL[p]).join(", ")}`,
+    d.store && `Store: ${STORE_LABEL[d.store]}`,
+    d.available_on?.length && `Also on ${d.available_on.join(", ")}`,
+  ].filter(Boolean);
+  const heroModes = [
+    ...(d.image_url ? [{ value: "original" as HeroMode, label: "Original" }] : []),
+    { value: "converted" as HeroMode, label: "Converted" },
+    { value: "own" as HeroMode, label: "Your own" },
+  ];
+
+  return (
+    <main className="screen screen--with-bar game-page">
+      <TopBar
+        left={<BackButton />}
+        right={
+          <button type="button" className="btn btn--icon" aria-label="More" onClick={() => setPanel("more")}>
+            <Icon name="more" />
+          </button>
+        }
+      />
+      <Hero item={item} mode={hero.mode} />
+
+      <div className="game-head">
+        <h1 className="h1" style={{ fontSize: 28, lineHeight: 1.12 }}>
+          {item.title}
+        </h1>
+        <p className="meta" style={{ marginTop: 6 }}>
+          {meta.join(" / ")}
+        </p>
+        <div style={{ marginTop: 10 }}>
+          <ItemPills item={{ ...item, details: { ...d, owned_on: [], plays_on: [] } }} status={status} />
+        </div>
+      </div>
+
+      {(item.match_status === "unverified" || item.match_status === "pending") && (
+        <div className="notice" style={{ display: "flex", alignItems: "center", gap: 12, borderColor: "var(--hairline)" }}>
+          <span className="row__main">Needs details: only the title is known.</span>
+          <button type="button" className="btn btn--small" style={{ marginBottom: 3 }} onClick={() => setPanel("find")}>
+            Find this game
+          </button>
+        </div>
+      )}
+
+      <div className="game-rows">
+        <div className="game-row">
+          <span className="label">Hero</span>
+          <Segmented label="Hero" value={hero.mode} onChange={setHero} options={heroModes} />
+        </div>
+        {converting && <p className="meta">Converting your image…</p>}
+        {hero.mode === "own" && hero.own_svg && (
+          <button type="button" className="link" style={{ alignSelf: "flex-end" }} onClick={() => fileRef.current?.click()}>
+            Choose another image
+          </button>
+        )}
+        <div className="game-row game-row--wrap">
+          <span className="label">Plays on</span>
+          <div className="chips chips--wrap" role="group" aria-label="Plays on">
+            {(["steam_deck", "pc", "playstation", "switch"] as Platform[]).map((p) => {
+              const on = d.plays_on?.includes(p) ?? false;
+              return (
+                <button
+                  key={p}
+                  type="button"
+                  className="chip"
+                  aria-pressed={on}
+                  onClick={() =>
+                    void save((i) => {
+                      const cur = i.details.plays_on ?? [];
+                      const next = cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p];
+                      return { ...i, details: { ...i.details, plays_on: next.length ? next : undefined } };
+                    })
+                  }
+                >
+                  {p === "steam_deck" ? "Deck" : p === "playstation" ? "PS" : PLATFORM_LABEL[p]}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <div className="game-row">
+          <span className="label">Palette</span>
+          <Swatches item={item} />
+          <button type="button" className="btn btn--small" style={{ marginBottom: 3 }} onClick={() => setPanel("palette")}>
+            Change
+          </button>
+        </div>
+      </div>
+      <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => void onOwnFile(e.target.files?.[0])} />
+
+      {!undecided && (
+        <div style={{ marginTop: 18, display: "flex", alignItems: "flex-end", gap: 12 }}>
+          <div style={{ flex: 1 }}>
+            <p className="label" style={{ marginBottom: 8 }}>
+              Your rating
+            </p>
+            <Rating value={item.rating} onChange={(rating) => void save((i) => ({ ...i, rating }))} />
+          </div>
+          <span className="mono">{d.hours_played ? formatHours(d.hours_played).toUpperCase() : ""}</span>
+          <button type="button" className="btn btn--small" style={{ marginBottom: 3 }} onClick={() => setPanel("hours")}>
+            + Log
+          </button>
+        </div>
+      )}
+
+      {!undecided && (
+        <>
+          <p className="label section-label">Ownership</p>
+          <div className="chips chips--wrap" role="radiogroup" aria-label="Ownership">
+            {OWN_CHOICES.map((o) => (
+              <button
+                key={o.value}
+                type="button"
+                role="radio"
+                className="chip"
+                aria-checked={item.ownership === o.value}
+                onClick={() => void save((i) => ({ ...i, ownership: o.value }))}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+
+      <div className="card" style={{ marginTop: 18 }}>
+        <p className="label" style={{ marginBottom: 6 }}>
+          Your note
+        </p>
+        <NoteField key={item.id} item={item} />
+        {reflection && (reflection.worked.length > 0 || reflection.didnt.length > 0) && (
+          <div className="chips chips--wrap" style={{ marginTop: 8 }}>
+            {reflection.worked.map((x) => (
+              <span key={`w${x}`} className="chip chip--good chip--static">
+                <span className="visually-hidden">Worked: </span>
+                {x}
+              </span>
+            ))}
+            {reflection.didnt.map((x) => (
+              <span key={`d${x}`} className="chip chip--bad chip--static">
+                <span className="visually-hidden">Did not work: </span>
+                {x}
+              </span>
+            ))}
+          </div>
+        )}
+        {reflection?.note && (
+          <p className="note" style={{ marginTop: 8 }}>
+            “{reflection.note}”
+          </p>
+        )}
+      </div>
+
+      {reflections && <EarlierReflections reflections={reflections} />}
+
+      {(d.description || facts.length > 0) && (
+        <details className="about">
+          <summary className="label">About this game</summary>
+          {d.description && (
+            <p className="about__text" style={{ whiteSpace: "pre-line" }}>
+              {d.description}
+            </p>
+          )}
+          {facts.length > 0 && (
+            <p className="meta" style={{ marginTop: 10 }}>
+              {facts.join(" / ")}
+            </p>
+          )}
+        </details>
+      )}
+
+      {(sourceText(item.source) || item.recommended_by) && (
+        <p className="note" style={{ marginTop: 14 }}>
+          {[sourceText(item.source), item.recommended_by && `recommended by ${item.recommended_by}`].filter(Boolean).join(", ")}
+        </p>
+      )}
+
+      <div style={{ marginTop: 18 }}>
+        <RawgCredit />
+      </div>
+
+      <div className="actionbar">{actions}</div>
+
+      {panel === "finish" && <ReflectionSheet item={item} kind="finished" existing={item.status === "finished" ? reflection : undefined} onSave={onReflect("finished")} onClose={close} />}
+      {panel === "drop" && <ReflectionSheet item={item} kind="dropped" existing={item.status === "dropped" ? reflection : undefined} onSave={onReflect("dropped")} onClose={close} />}
+      {panel === "find" && <FindGameSheet item={item} onClose={close} />}
+      {panel === "palette" && <PaletteSheet item={item} onClose={close} />}
+      {panel === "hours" && <HoursSheet item={item} onClose={close} />}
+      {panel === "edit" && <EditGame item={item} onClose={close} />}
+      {panel === "look" && <LookSheet item={item} onChange={(p) => void save((i) => withGeneratedPalette({ ...i, ...p }))} onClose={close} />}
+      {panel === "more" && (
+        <Sheet label="More" onClose={close}>
+          <div className="group">
+            <button type="button" className="row" onClick={() => setPanel("edit")}>
+              <span className="row__main title">Edit details</span>
+            </button>
+            <button type="button" className="row" onClick={() => setPanel("look")}>
+              <span className="row__main title">Genre and tone</span>
+            </button>
+            <button type="button" className="row" onClick={() => setPanel("find")}>
+              <span className="row__main title">Look up on RAWG</span>
+            </button>
+            {(status === "in_progress" || status === "unread") && !undecided && (
+              <button type="button" className="row" onClick={() => setPanel("drop")}>
+                <span className="row__main title">Mark as dropped</span>
+              </button>
+            )}
+            {(status === "finished" || status === "dropped" || status === "in_progress") && (
+              <button
+                type="button"
+                className="row"
+                onClick={() => {
+                  close();
+                  void save(markUnread).then(() => toast("Marked as unplayed. Dates cleared."));
+                }}
+              >
+                <span className="row__main title">Mark as unplayed</span>
+              </button>
+            )}
+            <button type="button" className="row" onClick={() => setPanel("confirm-delete")}>
+              <span className="row__main title" style={{ color: "var(--danger-text)" }}>
+                Delete
+              </span>
+            </button>
+          </div>
+        </Sheet>
+      )}
+      {panel === "confirm-delete" && (
+        <Sheet label="Delete" onClose={close}>
+          <h2 className="h2">Delete {item.title}?</h2>
+          <p className="note" style={{ marginTop: 8 }}>
+            Its rating, notes, hours and reflections go too. You can undo for a few seconds.
+          </p>
+          <div style={{ display: "flex", gap: 12, marginTop: 18 }}>
+            <button type="button" className="btn" style={{ flex: 1 }} onClick={close}>
+              Cancel
+            </button>
+            <button type="button" className="btn btn--danger" style={{ flex: 1 }} onClick={onDelete}>
+              Delete
+            </button>
+          </div>
+        </Sheet>
+      )}
+    </main>
+  );
+}

@@ -11,6 +11,7 @@ import type {
   Settings,
   TasteProfile,
 } from "./types";
+import { forExport, keepDeviceOnly } from "../domain/games";
 import { mergeDays } from "../domain/readingDays";
 import { parseExport } from "./validate";
 
@@ -45,6 +46,12 @@ export class LibraryDB extends Dexie {
 }
 
 const now = () => new Date().toISOString();
+
+function withoutKey(s: Settings | null): Settings | null {
+  if (!s) return s;
+  const { rawg_key: _key, ...rest } = s;
+  return rest;
+}
 
 export class DexieRepository implements Repository {
   readonly db: LibraryDB;
@@ -171,16 +178,17 @@ export class DexieRepository implements Repository {
       };
       return {
         app: "media-library-curator",
-        format: 1,
+        format: 2,
         exported_at: now(),
-        items: await db.items.toArray(),
+        // Device-only values stay on the device: your own hero images and the RAWG key.
+        items: (await db.items.toArray()).map(forExport),
         reflections: await db.reflections.toArray(),
         queue: await db.queue.orderBy("position").toArray(),
         highlights: await db.highlights.toArray(),
         pending_scans: await db.pending_scans.toArray(),
         reading_days: await db.reading_days.orderBy("date").toArray(),
         taste_profile: strip(taste) as TasteProfile | null,
-        settings: strip(settings) as Settings | null,
+        settings: withoutKey(strip(settings) as Settings | null),
       };
     });
     return JSON.stringify(file, null, 2);
@@ -190,15 +198,17 @@ export class DexieRepository implements Repository {
     const data = parseExport(json); // throws before anything is touched
     const db = this.db;
     await db.transaction("rw", db.tables, async () => {
+      const here = new Map((await db.items.toArray()).map((i) => [i.id, i]));
+      const key = (await db.settings.get("settings"))?.rawg_key;
       await Promise.all(db.tables.map((t) => t.clear()));
-      await db.items.bulkPut(data.items);
+      await db.items.bulkPut(data.items.map((i) => keepDeviceOnly(i, here.get(i.id))));
       await db.reflections.bulkPut(data.reflections);
       await db.queue.bulkPut(data.queue);
       await db.highlights.bulkPut(data.highlights);
       await db.pending_scans.bulkPut(data.pending_scans);
       await db.reading_days.bulkPut(data.reading_days);
       if (data.taste_profile) await db.taste_profile.put({ ...data.taste_profile, id: "taste" });
-      if (data.settings) await db.settings.put({ ...DEFAULT_SETTINGS, ...data.settings, id: "settings" });
+      if (data.settings || key) await db.settings.put({ ...DEFAULT_SETTINGS, ...withoutKey(data.settings), rawg_key: key, id: "settings" });
     });
   }
 }

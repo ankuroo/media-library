@@ -3,11 +3,12 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useAllItems, useAllReflections } from "../app/hooks";
 import { percentRead } from "../domain/collections";
 import { shortDate } from "../domain/dates";
+import { formatHours, PLATFORM_LABEL, words } from "../domain/games";
 import {
   buildLibraryView,
   EMPTY_QUERY,
   isRefined,
-  LIBRARY_FILTERS,
+  libraryFilters,
   paramsFromQuery,
   queryFromParams,
   searchItems,
@@ -15,22 +16,27 @@ import {
   type Entry,
   type LibraryFilter,
   type LibraryQuery,
+  type LibraryType,
 } from "../domain/library";
 import { BookRow, bookPath } from "../ui/BookRow";
 import { Cover } from "../ui/Cover";
 import { Icon } from "../ui/Icon";
 import { ItemPills, OWNERSHIP_LABEL } from "../ui/ItemPills";
 import { LibraryFilterSheet } from "../ui/LibraryFilterSheet";
+import { RawgCredit } from "../ui/RawgCredit";
+import { Segmented } from "../ui/Segmented";
 import { ThemeFlip } from "../ui/ThemeFlip";
 import { TopBar } from "../ui/TopBar";
 import type { Item } from "../data/types";
 
 function ReadingNow({ entry }: { entry: Entry }) {
   const { item } = entry;
-  const pct = percentRead(item);
+  const game = item.type === "game";
+  const pct = game ? undefined : percentRead(item);
+  const hours = item.details.hours_played;
   return (
     <>
-      <p className="label section-label">Reading now</p>
+      <p className="label section-label">{words(item.type).now}</p>
       <Link className="card reading-card" to={bookPath(item)}>
         <Cover width={66} labels {...item} />
         <div className="row__main">
@@ -49,7 +55,7 @@ function ReadingNow({ entry }: { entry: Entry }) {
             </div>
           )}
           <div className="meta" style={{ marginTop: 8 }}>
-            {[pct !== undefined && `${pct}%`, item.started_at && `Started ${shortDate(item.started_at)}`].filter(Boolean).join(" / ")}
+            {[pct !== undefined && `${pct}%`, game && hours && formatHours(hours), item.started_at && `Started ${shortDate(item.started_at)}`].filter(Boolean).join(" / ")}
           </div>
         </div>
       </Link>
@@ -71,9 +77,10 @@ function SearchResults({ items, results }: { items: Item[]; results: Item[] }) {
 }
 
 /** The active filters beyond the status chips, each removable. */
-function ActiveFilters({ q, onChange }: { q: LibraryQuery; onChange: (q: LibraryQuery) => void }) {
+function ActiveFilters({ q, type, onChange }: { q: LibraryQuery; type: LibraryType; onChange: (q: LibraryQuery) => void }) {
   const chips: { key: string; label: string; next: LibraryQuery }[] = [
     ...q.own.map((o) => ({ key: `o${o}`, label: OWNERSHIP_LABEL[o], next: { ...q, own: q.own.filter((x) => x !== o) } })),
+    ...q.platforms.map((p) => ({ key: `p${p}`, label: PLATFORM_LABEL[p], next: { ...q, platforms: q.platforms.filter((x) => x !== p) } })),
     ...q.tags.map((t) => ({ key: `t${t}`, label: `Tag: ${t}`, next: { ...q, tags: q.tags.filter((x) => x !== t) } })),
     ...(q.minRating !== undefined ? [{ key: "r", label: q.minRating === 5 ? "Rated 5" : `Rated ${q.minRating} and up`, next: { ...q, minRating: undefined } }] : []),
     ...(q.worked ? [{ key: "w", label: `Worked: ${q.worked}`, next: { ...q, worked: undefined } }] : []),
@@ -88,7 +95,7 @@ function ActiveFilters({ q, onChange }: { q: LibraryQuery; onChange: (q: Library
         </button>
       ))}
       <button type="button" className="link" style={{ marginLeft: 4 }} onClick={() => onChange(EMPTY_QUERY)}>
-        Show all books
+        Show all {words(type).many}
       </button>
     </div>
   );
@@ -99,18 +106,26 @@ export function LibraryScreen() {
   const reflections = useAllReflections();
   const [params, setParams] = useSearchParams();
   const lq = useMemo(() => queryFromParams(params), [params]);
-  const setLq = (q: LibraryQuery) => setParams(paramsFromQuery(q), { replace: true });
+  const type: LibraryType = params.get("type") === "game" ? "game" : "book";
   const [filtering, setFiltering] = useState(false);
   const [filter, setFilter] = useState<LibraryFilter>("all");
   const [query, setQuery] = useState("");
-  const view = useMemo(() => buildLibraryView(items ?? [], filter, new Date(), lq, reflections ?? []), [items, filter, lq, reflections]);
+  const view = useMemo(() => buildLibraryView(items ?? [], filter, new Date(), lq, reflections ?? [], type), [items, filter, lq, reflections, type]);
+  const w = words(type);
+  const setLq = (q: LibraryQuery) => setParams(paramsFromQuery(q, type), { replace: true });
+  const setType = (t: LibraryType) => {
+    setFilter("all");
+    // Filters belong to one type; switching starts clean.
+    setParams(paramsFromQuery(EMPTY_QUERY, t), { replace: true });
+  };
   const refined = isRefined(lq);
-  const activeCount = lq.own.length + lq.tags.length + (lq.minRating !== undefined ? 1 : 0) + (lq.worked ? 1 : 0) + (lq.didnt ? 1 : 0);
+  const activeCount = lq.own.length + lq.tags.length + lq.platforms.length + (lq.minRating !== undefined ? 1 : 0) + (lq.worked ? 1 : 0) + (lq.didnt ? 1 : 0);
   const results = useMemo(() => searchItems(items ?? [], query), [items, query]);
 
   if (!items) return <main className="screen" />;
   const { counts, totals, inbox } = view;
   const empty = totals.all === 0 && inbox.count === 0;
+  const emptyType = totals.all === 0;
 
   return (
     <main className="screen">
@@ -124,8 +139,20 @@ export function LibraryScreen() {
       />
       <div className="page-head">
         <h1 className="h1">Library</h1>
+        <div style={{ margin: "8px 0 6px" }}>
+          <Segmented
+            start
+            label="Books or games"
+            value={type}
+            onChange={setType}
+            options={[
+              { value: "book", label: "Books" },
+              { value: "game", label: "Games" },
+            ]}
+          />
+        </div>
         <p className="meta">
-          {totals.all} {totals.all === 1 ? "book" : "books"} / {totals.unread} unread / {totals.wishlist} wishlist
+          {totals.all} {totals.all === 1 ? w.one : w.many} / {totals.unread} {w.unread.toLowerCase()} / {totals.wishlist} wishlist
         </p>
       </div>
 
@@ -135,7 +162,7 @@ export function LibraryScreen() {
           <span className="visually-hidden">Search</span>
           <input
             type="search"
-            placeholder="Search title, author, tag"
+            placeholder={type === "game" ? "Search title, developer, tag" : "Search title, author, tag"}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoComplete="off"
@@ -158,15 +185,21 @@ export function LibraryScreen() {
       ) : (
         <>
           <div className="chips" role="group" aria-label="Filter" style={{ marginTop: 10 }}>
-            {LIBRARY_FILTERS.map((f) => (
+            {libraryFilters(type).map((f) => (
               <button key={f.key} type="button" className="chip" aria-pressed={filter === f.key} onClick={() => setFilter(f.key)}>
                 {f.label}
                 <span className="chip__n">{counts[f.key]}</span>
               </button>
             ))}
+            {type === "game" && (
+              <button type="button" className="chip" aria-pressed={lq.platforms.length > 0} onClick={() => setFiltering(true)}>
+                Platform
+                {lq.platforms.length > 0 && <span className="chip__n">{lq.platforms.length}</span>}
+              </button>
+            )}
           </div>
 
-          {refined && <ActiveFilters q={lq} onChange={setLq} />}
+          {refined && <ActiveFilters q={lq} type={type} onChange={setLq} />}
 
           {inbox.count > 0 && !refined && (
             <Link to="/inbox" className="inbox-card">
@@ -175,9 +208,14 @@ export function LibraryScreen() {
                 <span className="label" style={{ color: "var(--ink)", display: "block" }}>
                   {inbox.count} {inbox.count === 1 ? "maybe" : "maybes"} to review
                 </span>
-                {inbox.stale > 0 && (
+                {(inbox.games > 0 || inbox.stale > 0) && (
                   <span className="note" style={{ display: "block" }}>
-                    {inbox.stale} {inbox.stale === 1 ? "is" : "are"} older than 30 days
+                    {[
+                      inbox.games > 0 && (inbox.games === inbox.count ? (inbox.count === 1 ? "It is a game" : "All are games") : `${inbox.games} ${inbox.games === 1 ? "is a game" : "are games"}`),
+                      inbox.stale > 0 && `${inbox.stale} ${inbox.stale === 1 ? "is" : "are"} older than 30 days`,
+                    ]
+                      .filter(Boolean)
+                      .join(" / ")}
                   </span>
                 )}
               </span>
@@ -185,13 +223,13 @@ export function LibraryScreen() {
             </Link>
           )}
 
-          {empty && (
+          {(empty || (emptyType && !refined)) && (
             <div className="card empty" style={{ marginTop: 16 }}>
               <div className="h2" style={{ fontSize: 20 }}>
-                Your library is empty
+                {empty ? "Your library is empty" : `No ${w.many} yet`}
               </div>
               <p className="note" style={{ marginTop: 6 }}>
-                Add a book with the button in the middle of the bar below.
+                Add {type === "game" ? "a game" : "a book"} with the button in the middle of the bar below.
               </p>
             </div>
           )}
@@ -208,16 +246,18 @@ export function LibraryScreen() {
                   ))}
                 </div>
               ) : (
-                <p className="note empty">{refined ? "No books match these filters." : "Nothing here yet."}</p>
+                <p className="note empty">{refined ? `No ${w.many} match these filters.` : "Nothing here yet."}</p>
               )}
             </section>
           ))}
+          {type === "game" && <RawgCredit />}
         </>
       )}
       {filtering && (
         <LibraryFilterSheet
+          type={type}
           query={lq}
-          tags={tagsInUse(items)}
+          tags={tagsInUse(items, type)}
           matching={view.sections.reduce((n, s) => n + s.entries.length, view.readingNow ? 1 : 0)}
           onChange={setLq}
           onClose={() => setFiltering(false)}

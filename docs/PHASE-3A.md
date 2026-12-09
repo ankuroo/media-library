@@ -1,6 +1,6 @@
 # Phase 3a: games
 
-Status: draft 9 December 2026, waiting for review. The hero experiment and the RAWG terms check are done (see `docs/experiments/hero/README.md`). Nothing below is built yet.
+Status: approved 9 December 2026, with the suggested answers (see Decisions). Built 9 December 2026 and checked in a browser with RAWG search mocked (no key in the build environment). Still to do: a real RAWG key in Settings and the manual check on the Pixel (task 13).
 
 Goal: games become the second media type. They share the same data layer, statuses and Library, and each game's own page is themed from its artwork.
 
@@ -25,7 +25,7 @@ Sources:
      - `time_to_beat`;
      - `palette`;
      - `hero`.
-   - Platforms are `playstation`, `pc`, `steam_deck` and `switch`, shown as chips. A game can be on several, and PC and Steam Deck are separate chips. Labels are in open question 2.
+   - Platforms are `playstation`, `pc`, `steam_deck` and `switch`, shown as chips. A game can be on several, and PC and Steam Deck are separate chips. Labels as in decision 2.
    - Hours played are optional and shown only when entered.
    - Subscriptions (PS Plus, Game Pass) are not tracked.
    - Validation and `docs/DATA-MODEL.md` are updated to match.
@@ -42,13 +42,13 @@ Sources:
 
 3. **Platform filter.**
    - The Platform chip opens the filter sheet with PlayStation, PC, Steam Deck and Switch.
-   - The filter matches a game owned on or played on that platform (open question 3).
+   - The filter matches a game owned on or played on that platform (decision 3).
    - It is held in the URL like the other filters and shown as a removable chip.
 
 4. **RAWG adapter.**
    - A metadata adapter beside Open Library and Google Books: search by title, then fetch details.
    - Details are developer, release year, platforms, genres and tags, average playtime (as time to beat), the main image and screenshots.
-   - The key comes from the environment (`VITE_RAWG_KEY`), as asked. See open question 1.
+   - The key is pasted once in Settings and kept on the device (decision 1). `VITE_RAWG_KEY` is used only in local development.
    - With no key, game search is hidden and quick capture and manual entry still work.
    - The credit "Game data from RAWG" links to rawg.io. It shows on the Add sheet, on every game page and on the Library when Games is shown. RAWG's terms ask for "an active hyperlink from every page where the data of RAWG is used".
 
@@ -77,7 +77,7 @@ Sources:
 8. **Generated fallback.**
    - With no artwork, or if the pixels cannot be read, a palette and hero are generated from the game's genre, tone and title, the same way book covers are.
    - Deterministic, so the same game always looks the same.
-   - Needs the game genre and tone lists (open question 5).
+   - Needs the game genre and tone lists (decision 5).
 
 9. **Hero image.**
    - Three options per game: Original, Converted (the default) and Your own. The choice is stored in `details.hero.mode`.
@@ -87,13 +87,13 @@ Sources:
      - In the experiment it came to 10 to 29 KB at a 480 px working width.
    - **Original:**
      - The RAWG image, cached on the device on first view so the page works offline, with a way to clear the cache.
-     - Shown only if you decide RAWG's terms allow it (open question 7). If not, the option is hidden.
+     - Offered, with the RAWG credit (decision 7).
    - **Your own:**
      - An image picked from the device and converted the same way.
      - The image stays on the device and is never uploaded.
    - The bottom of the hero fades into the page.
    - Games with no artwork show the generated cover.
-   - Which RAWG image is the default source is open question 6.
+   - The source is RAWG's main image by default (decision 6).
 
 10. **Game detail page.**
     - Design screen 8 in all three themes:
@@ -116,7 +116,7 @@ Sources:
     - Settings keeps the export reminder.
 
 12. **Settings.**
-    - The row "Game data (RAWG)" shows "KEY SAVED / FREE TIER" (or "FROM BUILD", depending on open question 1).
+    - The row "Game data (RAWG)" takes the key and shows "KEY SAVED / FREE TIER".
     - A button clears cached Original images.
 
 13. **Tests and check.**
@@ -143,7 +143,18 @@ You can add a game by search, quick capture or manual entry, online or offline. 
 - Time-to-beat estimates beyond RAWG's average playtime.
 - Steam import (an idea).
 
-## Open questions
+## Decisions (approved 9 December 2026)
+1. The RAWG key is pasted in Settings and kept on the device. `VITE_RAWG_KEY` is for local development only and is not set in Cloudflare.
+2. Platform labels: "PlayStation", "PC", "Steam Deck" and "Switch" in sheets and filters; "PS" and "Deck" on compact row chips.
+3. Both "You have it on" (`owned_on`) and "Plays on" (`plays_on`) are kept. "Plays on" starts as a copy and can be changed. The Platform filter matches either.
+4. One optional store per game: Steam, PlayStation, eShop or Other.
+5. Starting game genres: Action, Adventure, RPG, Strategy, Platformer, Shooter, Puzzle, Simulation, Sports and Racing, Roguelike, Horror, Cosy. Starting tones: Bright, Dark, Calm, Tense.
+6. The hero starts from RAWG's main image; a screenshot is one tap away in Palette, Change.
+7. Original is offered, shown with the RAWG credit and cached on the device only.
+
+The "Streak N" label on the Taste screen stays as it is (no change requested).
+
+## Open questions (as asked)
 1. **Where the RAWG key lives.** You asked for the key to come from the environment. Spec 2.5 and the design keep it on the device, with a Settings row "KEY SAVED / FREE TIER".
    - An environment key (`VITE_RAWG_KEY` set in Cloudflare) is built into the public JavaScript bundle, so anyone can read it from the site. The free tier is 20,000 requests a month.
    - **Suggested: device key, as in the spec.** Paste the key once in Settings; it stays in IndexedDB like the AI key. `VITE_RAWG_KEY` is used only for local development and is not set in Cloudflare.
