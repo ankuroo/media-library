@@ -39,8 +39,27 @@ const OWN_CHOICES: { value: Ownership; label: string }[] = [
 /** An SVG string as an image source: shown, never run. */
 const svgSrc = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 
-/** The hero at the top of the page. Falls back to Converted, then to the generated cover. */
-function Hero({ item, mode }: { item: Item; mode: HeroMode }) {
+/** The average colour of the top strip of an image, for the status bar above it. Undefined if the pixels cannot be read. */
+function topColour(img: HTMLImageElement): string | undefined {
+  try {
+    const c = document.createElement("canvas");
+    c.width = 24;
+    c.height = 24;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return undefined;
+    ctx.drawImage(img, 0, 0, 24, 24);
+    const d = ctx.getImageData(0, 0, 24, 2).data;
+    let r = 0, g = 0, b = 0;
+    for (let i = 0; i < d.length; i += 4) [r, g, b] = [r + d[i], g + d[i + 1], b + d[i + 2]];
+    const n = d.length / 4;
+    return "#" + [r, g, b].map((v) => Math.round(v / n).toString(16).padStart(2, "0")).join("");
+  } catch {
+    return undefined;
+  }
+}
+
+/** The hero at the top of the page, under the top bar. Falls back to Converted, then to the generated cover. */
+function Hero({ item, mode, onTop }: { item: Item; mode: HeroMode; onTop: (colour: string | undefined) => void }) {
   const hero = heroOf(item);
   const [broken, setBroken] = useState(false);
   let src: string | undefined;
@@ -56,6 +75,7 @@ function Hero({ item, mode }: { item: Item; mode: HeroMode }) {
           alt=""
           crossOrigin={src.startsWith("http") ? "anonymous" : undefined}
           onError={() => setBroken(true)}
+          onLoad={(e) => onTop(topColour(e.currentTarget))}
           decoding="async"
         />
       ) : (
@@ -332,7 +352,10 @@ export function GameDetailScreen({ item }: { item: Item }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [panel, setPanel] = useState<Panel>(null);
   const [converting, setConverting] = useState(false);
-  useGameTheme(item.details.palette ?? generatedPalette(item));
+  // The status bar takes the colour at the top of the hero, while the hero shows an image.
+  const [heroTop, setHeroTop] = useState<string>();
+  const heroHasImage = !!(heroOf(item).svg || heroOf(item).own_svg || item.details.image_url);
+  useGameTheme(item.details.palette ?? generatedPalette(item), heroHasImage ? heroTop : undefined);
   useArtUpgrade(item);
 
   const w = words("game");
@@ -461,7 +484,7 @@ export function GameDetailScreen({ item }: { item: Item }) {
           </button>
         }
       />
-      <Hero item={item} mode={hero.mode} />
+      <Hero item={item} mode={hero.mode} onTop={setHeroTop} />
 
       <div className="game-head">
         <h1 className="h1" style={{ fontSize: 28, lineHeight: 1.12 }}>

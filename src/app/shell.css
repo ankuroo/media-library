@@ -340,10 +340,19 @@ body::after {
 }
 
 /* ---------- game page (phase 3a) ---------- */
+/* The hero runs to the top of the screen, under the top bar; the bar's buttons sit on it. */
+.game-page {
+  --game-top: calc(env(safe-area-inset-top, 0px) + 6px + 56px);
+}
+.game-page > .topbar {
+  position: relative;
+  z-index: 2;
+}
 .game-hero {
   position: relative;
-  margin: 0 calc(-1 * max(16px, env(safe-area-inset-right, 0px))) 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
-  aspect-ratio: 16 / 9;
+  margin: calc(-1 * var(--game-top)) calc(-1 * max(16px, env(safe-area-inset-right, 0px))) 0 calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+  /* 16:9 below the bar, as before, plus the strip the bar sits on. */
+  height: calc(min(100vw, 480px) * 9 / 16 + var(--game-top));
   overflow: hidden;
   background: var(--grid-tile);
 }
@@ -363,6 +372,8 @@ body::after {
   pointer-events: none;
 }
 .game-hero__cover {
+  padding-top: var(--game-top);
+  box-sizing: border-box;
   display: flex;
   justify-content: center;
   align-items: center;
