@@ -20,6 +20,11 @@ describe("readingEvents", () => {
     expect(readingEvents(b, setPagesRead(b, 20), ON)).toEqual([]);
     expect(readingEvents(b, finish(b, "2026-12-05"), ON)).toEqual([{ date: "2026-12-05", item_id: "b" }]);
   });
+  it("counts logged hours on a game as a day played", () => {
+    const g = startReading(book({ type: "game", details: { hours_played: 2 } }), "2026-12-01");
+    expect(readingEvents(g, { ...g, details: { hours_played: 3.5 } }, ON)).toEqual([{ date: ON, item_id: "b" }]);
+    expect(readingEvents(g, { ...g, details: { hours_played: 1 } }, ON)).toEqual([]);
+  });
   it("counts a drop today and records nothing for undoing or other edits", () => {
     const b = startReading(book(), "2026-12-01");
     expect(readingEvents(b, drop(b), ON)).toEqual([{ date: ON, item_id: "b" }]);

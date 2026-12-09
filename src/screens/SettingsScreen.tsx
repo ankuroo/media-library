@@ -1,5 +1,6 @@
 import { backfillReadingDays } from "../app/actions";
 import { useEffect, useRef, useState } from "react";
+import { clearRawgImages } from "../app/games";
 import { useAllItems, useSettings } from "../app/hooks";
 import { isPersisted } from "../app/storage";
 import { repo } from "../data";
@@ -15,9 +16,64 @@ import { TopBar } from "../ui/TopBar";
 
 interface PendingImport {
   json: string;
-  books: number;
+  what: string;
   exportedAt: string;
 }
+
+/** "12 books and 3 games", for the restore messages. */
+export function libraryCount(items: { type: string; parent_id?: string }[]): string {
+  const top = items.filter((i) => !i.parent_id);
+  const games = top.filter((i) => i.type === "game").length;
+  const books = top.length - games;
+  const b = `${books} ${books === 1 ? "book" : "books"}`;
+  return games ? `${b} and ${games} ${games === 1 ? "game" : "games"}` : b;
+}
+
+/** The RAWG key: pasted once, kept on this device, never in backups. */
+function RawgKeySheet({ current, onClose }: { current?: string; onClose: () => void }) {
+  const [key, setKey] = useState(current ?? "");
+  const toast = useToast();
+  const save = async (value: string | undefined) => {
+    await repo.saveSettings({ rawg_key: value });
+    onClose();
+    toast(value ? "Key saved on this device." : "Key removed.");
+  };
+  return (
+    <Sheet label="Game data from RAWG" onClose={onClose}>
+      <h2 className="h2">Game data (RAWG)</h2>
+      <p className="note" style={{ marginTop: 8 }}>
+        Game search uses RAWG. Get a free key at{" "}
+        <a href="https://rawg.io/apidocs" target="_blank" rel="noreferrer">
+          rawg.io/apidocs
+        </a>{" "}
+        and paste it here. It stays on this device and is never put in a backup. The free tier allows 20,000 lookups a month.
+      </p>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save(key.trim() || undefined);
+        }}
+      >
+        <label className="field">
+          <span className="label">API key</span>
+          <input className="input mono" value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" spellCheck={false} placeholder="Paste your key" />
+        </label>
+        <div style={{ display: "flex", gap: 12, marginTop: 18 }}>
+          {current && (
+            <button type="button" className="btn" style={{ flex: 1 }} onClick={() => void save(undefined)}>
+              Remove
+            </button>
+          )}
+          <button type="submit" className="btn btn--primary" style={{ flex: 1.4 }} disabled={!key.trim() || key.trim() === current}>
+            Save key
+          </button>
+        </div>
+      </form>
+    </Sheet>
+  );
+}
+
+const masked = (k: string) => `••••${k.slice(-4)}`;
 
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
@@ -39,6 +95,7 @@ export function SettingsScreen() {
   const [pending, setPending] = useState<PendingImport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [persisted, setPersisted] = useState<boolean | undefined>();
+  const [keySheet, setKeySheet] = useState(false);
 
   useEffect(() => {
     void isPersisted().then(setPersisted);
@@ -66,7 +123,7 @@ export function SettingsScreen() {
     try {
       const json = await file.text();
       const data = parseExport(json);
-      setPending({ json, books: data.items.filter((i) => !i.parent_id).length, exportedAt: data.exported_at });
+      setPending({ json, what: libraryCount(data.items), exportedAt: data.exported_at });
     } catch (e) {
       setError(e instanceof Error ? e.message : "That file could not be read.");
     } finally {
@@ -82,7 +139,7 @@ export function SettingsScreen() {
       const s = await repo.getSettings();
       setAppearance({ theme: s.theme, dark_style: s.dark_style });
       setPending(null);
-      toast(`Restored ${pending.books} books.`);
+      toast(`Restored ${pending.what}.`);
     } catch (e) {
       setPending(null);
       setError(e instanceof Error ? e.message : "The backup could not be restored. Nothing was changed.");
@@ -162,6 +219,39 @@ export function SettingsScreen() {
         </div>
       )}
 
+      <p className="label section-label">Games</p>
+      <div className="group">
+        <button type="button" className="row" onClick={() => setKeySheet(true)}>
+          <span className="row__main">
+            <span className="title" style={{ display: "block" }}>
+              Game data (RAWG)
+            </span>
+            <span className="meta">{settings?.rawg_key ? `Key saved / free tier / ${masked(settings.rawg_key)}` : "No key / needed for game search"}</span>
+          </span>
+          <span className="row__chev">
+            <Icon name="chev" size={18} />
+          </span>
+        </button>
+        <button
+          type="button"
+          className="row"
+          onClick={() => void clearRawgImages().then(() => toast("Cached game images cleared. They load again when you are online."))}
+        >
+          <span className="row__main">
+            <span className="title" style={{ display: "block" }}>
+              Clear cached game images
+            </span>
+            <span className="note">Original artwork kept on this device for offline use. Palettes and converted heroes stay.</span>
+          </span>
+        </button>
+      </div>
+      <p className="meta" style={{ marginTop: 8 }}>
+        Game data from{" "}
+        <a href="https://rawg.io" target="_blank" rel="noreferrer">
+          RAWG
+        </a>
+      </p>
+
       <p className="label section-label">Storage</p>
       <div className="group">
         <div className="row">
@@ -182,12 +272,13 @@ export function SettingsScreen() {
         Library / version {__APP_VERSION__}
       </p>
 
+      {keySheet && <RawgKeySheet current={settings?.rawg_key} onClose={() => setKeySheet(false)} />}
       {pending && (
         <Sheet label="Restore backup" onClose={() => setPending(null)}>
           <h2 className="h2">Restore this backup?</h2>
           <p className="note" style={{ marginTop: 8 }}>
-            {pending.books} books{pending.exportedAt ? `, exported ${shortDate(pending.exportedAt)}` : ""}. Everything on this device is replaced, including
-            the {books} books here now.
+            {pending.what}{pending.exportedAt ? `, exported ${shortDate(pending.exportedAt)}` : ""}. Everything on this device is replaced, including
+            the {items ? libraryCount(items) : "items"} here now.
           </p>
           <div style={{ display: "flex", gap: 12, marginTop: 18 }}>
             <button type="button" className="btn" style={{ flex: 1 }} onClick={() => setPending(null)}>
