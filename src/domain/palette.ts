@@ -31,6 +31,9 @@ const chroma = (c: Cluster) => Math.hypot(c.lab[1], c.lab[2]);
  * near-white clusters only count when nothing else is left. When the art has too few
  * distinct colours, the missing accents are made from the strongest one by turning its hue.
  */
+/** source_image_id of generated colours you chose over the artwork's. */
+export const CHOSEN = "chosen";
+
 export function paletteFromClusters(clusters: Cluster[], sourceImageId?: string): GamePalette {
   const sorted = [...clusters].filter((c) => c.share > 0).sort((a, b) => b.share - a.share);
   if (!sorted.length) throw new Error("no colours");

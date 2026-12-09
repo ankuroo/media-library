@@ -1,0 +1,82 @@
+{
+  "head" : {
+    "vars" : [ "item", "label_en", "label_mul", "rank", "released", "platforms", "genres", "developers", "image", "description" ]
+  },
+  "results" : {
+    "bindings" : [ {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q29300592"
+      },
+      "label_mul" : {
+        "xml:lang" : "mul",
+        "type" : "literal",
+        "value" : "Hollow Knight"
+      },
+      "rank" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#int",
+        "type" : "literal",
+        "value" : "0"
+      },
+      "released" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#dateTime",
+        "type" : "literal",
+        "value" : "2017-02-24T00:00:00Z"
+      },
+      "platforms" : {
+        "type" : "literal",
+        "value" : "Linux|Linux|Microsoft Windows|Microsoft Windows|macOS|macOS|Nintendo Switch 2|Nintendo Switch|PlayStation 5|Xbox Series X and Series S|PlayStation 4|Xbox One|Xbox Series X/S"
+      },
+      "genres" : {
+        "type" : "literal",
+        "value" : "2D platform game|soulsvania|video game with LGBT character|Metroidvania|Metroidvania"
+      },
+      "developers" : {
+        "type" : "literal",
+        "value" : "Team Cherry|Team Cherry"
+      },
+      "description" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "2017 video game"
+      }
+    }, {
+      "item" : {
+        "type" : "uri",
+        "value" : "http://www.wikidata.org/entity/Q63294487"
+      },
+      "label_mul" : {
+        "xml:lang" : "mul",
+        "type" : "literal",
+        "value" : "Hollow Knight: Silksong"
+      },
+      "rank" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#int",
+        "type" : "literal",
+        "value" : "1"
+      },
+      "released" : {
+        "datatype" : "http://www.w3.org/2001/XMLSchema#dateTime",
+        "type" : "literal",
+        "value" : "2025-09-04T00:00:00Z"
+      },
+      "platforms" : {
+        "type" : "literal",
+        "value" : "Linux|Linux|Microsoft Windows|macOS|Nintendo Switch 2|Microsoft Windows|macOS|PlayStation 4|Nintendo Switch|PlayStation 5|Xbox Series X and Series S|Xbox One|Xbox Series X/S"
+      },
+      "genres" : {
+        "type" : "literal",
+        "value" : "2D platform game|soulsvania|Metroidvania|Metroidvania|action-adventure game"
+      },
+      "developers" : {
+        "type" : "literal",
+        "value" : "Team Cherry|Team Cherry"
+      },
+      "description" : {
+        "xml:lang" : "en",
+        "type" : "literal",
+        "value" : "2025 Metroidvania action-adventure video game developed by Team Cherry"
+      }
+    } ]
+  }
+}

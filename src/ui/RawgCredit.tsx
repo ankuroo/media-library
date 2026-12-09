@@ -1,13 +1,26 @@
 import { RAWG_CREDIT_URL } from "../metadata/rawg";
+import { WIKIDATA_CREDIT_URL } from "../metadata/wikidata";
 
-/** RAWG asks for a credit and an active link on every page where its data is used. */
-export function RawgCredit({ extra }: { extra?: string }) {
+/**
+ * Where the game data came from. RAWG asks for a credit and an active link on every page where
+ * its data is used; Wikidata's data is CC0 and needs none, but it is named all the same.
+ */
+export function RawgCredit({ extra, rawg = true, wikidata = true }: { extra?: string; rawg?: boolean; wikidata?: boolean }) {
+  if (!rawg && !wikidata) return null;
   return (
     <p className="meta rawg-credit">
       Game data from{" "}
-      <a href={RAWG_CREDIT_URL} target="_blank" rel="noreferrer">
-        RAWG
-      </a>
+      {rawg && (
+        <a href={RAWG_CREDIT_URL} target="_blank" rel="noreferrer">
+          RAWG
+        </a>
+      )}
+      {rawg && wikidata && " and "}
+      {wikidata && (
+        <a href={WIKIDATA_CREDIT_URL} target="_blank" rel="noreferrer">
+          Wikidata
+        </a>
+      )}
       {extra ? ` / ${extra}` : ""}
     </p>
   );

@@ -1,0 +1,268 @@
+{
+ "head": {
+  "vars": [
+   "item",
+   "label_en",
+   "label_mul",
+   "rank",
+   "released",
+   "platforms",
+   "genres",
+   "developers",
+   "image",
+   "description"
+  ]
+ },
+ "results": {
+  "bindings": [
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q115641620"
+    },
+    "label_en": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Hades II"
+    },
+    "label_mul": {
+     "xml:lang": "mul",
+     "type": "literal",
+     "value": "Hades II"
+    },
+    "rank": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#int",
+     "type": "literal",
+     "value": "0"
+    },
+    "released": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "2024-05-06T00:00:00Z"
+    },
+    "platforms": {
+     "type": "literal",
+     "value": "Xbox Series X and Series S|Xbox Series X/S|Nintendo Switch 2|Microsoft Windows|Microsoft Windows|macOS|macOS|Mac|Nintendo Switch|PlayStation 5"
+    },
+    "genres": {
+     "type": "literal",
+     "value": "roguelike"
+    },
+    "developers": {
+     "type": "literal",
+     "value": "Supergiant Games|Supergiant Games"
+    },
+    "description": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "2024 action role-playing video game"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q105644247"
+    },
+    "label_en": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Disney's Hades Challenge"
+    },
+    "label_mul": {
+     "xml:lang": "mul",
+     "type": "literal",
+     "value": "Disney's Hades Challenge"
+    },
+    "rank": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#int",
+     "type": "literal",
+     "value": "1"
+    },
+    "platforms": {
+     "type": "literal",
+     "value": "Microsoft Windows|Microsoft Windows|macOS|macOS"
+    },
+    "genres": {
+     "type": "literal",
+     "value": ""
+    },
+    "developers": {
+     "type": "literal",
+     "value": "Disney Interactive Studios|Disney Interactive Studios"
+    },
+    "description": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "video game"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q122377965"
+    },
+    "label_en": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Hades' Star"
+    },
+    "label_mul": {
+     "xml:lang": "mul",
+     "type": "literal",
+     "value": "Hades' Star"
+    },
+    "rank": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#int",
+     "type": "literal",
+     "value": "2"
+    },
+    "released": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "2019-02-27T00:00:00Z"
+    },
+    "platforms": {
+     "type": "literal",
+     "value": "Linux|Linux|Microsoft Windows|Microsoft Windows|macOS|macOS"
+    },
+    "genres": {
+     "type": "literal",
+     "value": "massively multiplayer online game|strategy video game"
+    },
+    "developers": {
+     "type": "literal",
+     "value": ""
+    },
+    "description": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "2019 video game"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q3790112"
+    },
+    "label_en": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Saint Seiya: The Hades"
+    },
+    "label_mul": {
+     "xml:lang": "mul",
+     "type": "literal",
+     "value": "Saint Seiya: The Hades"
+    },
+    "rank": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#int",
+     "type": "literal",
+     "value": "3"
+    },
+    "released": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "2007-12-20T00:00:00Z"
+    },
+    "platforms": {
+     "type": "literal",
+     "value": "PlayStation 2"
+    },
+    "genres": {
+     "type": "literal",
+     "value": "fighting game"
+    },
+    "developers": {
+     "type": "literal",
+     "value": "Dimps|Dimps"
+    },
+    "description": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "2007 video game"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q59756366"
+    },
+    "label_mul": {
+     "xml:lang": "mul",
+     "type": "literal",
+     "value": "Hades"
+    },
+    "rank": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#int",
+     "type": "literal",
+     "value": "4"
+    },
+    "released": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "2020-09-17T00:00:00Z"
+    },
+    "platforms": {
+     "type": "literal",
+     "value": "Xbox Series X and Series S|Xbox Series X/S|Microsoft Windows|Microsoft Windows|macOS|macOS|PlayStation 4|Xbox One|Nintendo Switch|PlayStation 5"
+    },
+    "genres": {
+     "type": "literal",
+     "value": "action role-playing game|roguelike|roguelite"
+    },
+    "developers": {
+     "type": "literal",
+     "value": "Supergiant Games|Supergiant Games"
+    },
+    "description": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "2020 action role-playing game developed by Supergiant Games"
+    }
+   },
+   {
+    "item": {
+     "type": "uri",
+     "value": "http://www.wikidata.org/entity/Q2147673"
+    },
+    "label_en": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "Hades Nebula"
+    },
+    "label_mul": {
+     "xml:lang": "mul",
+     "type": "literal",
+     "value": "Hades Nebula"
+    },
+    "rank": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#int",
+     "type": "literal",
+     "value": "5"
+    },
+    "released": {
+     "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+     "type": "literal",
+     "value": "1987-01-01T00:00:00Z"
+    },
+    "platforms": {
+     "type": "literal",
+     "value": "ZX Spectrum|ZX Spectrum|Commodore 64|Commodore 64|Atari ST|Atari ST"
+    },
+    "genres": {
+     "type": "literal",
+     "value": "shoot 'em up|shoot 'em up"
+    },
+    "developers": {
+     "type": "literal",
+     "value": ""
+    },
+    "description": {
+     "xml:lang": "en",
+     "type": "literal",
+     "value": "1987 video game"
+    }
+   }
+  ]
+ }
+}

@@ -243,6 +243,10 @@ describe("games", () => {
     await expect(repo.importAll(bad({ hours_played: -1 }))).rejects.toThrow(/hours/);
     await expect(repo.importAll(bad({ palette: { base: "#000000", accents: ["#111111"] } }))).rejects.toThrow(/palette/);
     await expect(repo.importAll(bad({ hero: { mode: "poster", colours: 7, simplify: 2 } }))).rejects.toThrow(/hero/);
+    await expect(repo.importAll(bad({ wikidata_id: "hollow-knight" }))).rejects.toThrow(/wikidata_id/);
+    await expect(repo.importAll(bad({ hero: { mode: "own", colours: 7, simplify: 2, own_palette: { base: "red" } } }))).rejects.toThrow(/hero/);
+    const own_palette = { base: "#101010", accents: ["#aabbcc", "#ccbbaa", "#bbccaa"], source_image_id: "own" };
+    await expect(repo.importAll(bad({ wikidata_id: "Q29300592", hero: { mode: "converted", colours: 7, simplify: 2, own_palette } }))).resolves.toBeUndefined();
     await expect(repo.importAll(bad({ hero: { mode: "converted", colours: 7, simplify: 2 } }))).resolves.toBeUndefined();
   });
 });

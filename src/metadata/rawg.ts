@@ -1,41 +1,12 @@
 // Game data from RAWG (rawg.io/apidocs). Works from the browser with a free key, kept on the
 // device. RAWG asks for a credit and an active link on every page where its data is used.
+import { GameLookupError, keepPlatform, shortPlatform, type GameMatch } from "./games";
 import type { Fetcher } from "./types";
+
+export { GameLookupError, shortPlatform, type GameLookupFailure, type GameMatch } from "./games";
 
 const BASE = "https://api.rawg.io/api";
 export const RAWG_CREDIT_URL = "https://rawg.io";
-
-export interface GameMatch {
-  rawg_id: number;
-  slug: string;
-  title: string;
-  developer?: string;
-  released?: number;
-  /** Where RAWG says it is available, shortened for chips ("PC", "PS4", "Switch"). */
-  available_on: string[];
-  genres: string[];
-  tags: string[];
-  image_url?: string;
-  screenshots: string[];
-  /** Average playtime in hours. */
-  playtime?: number;
-  description?: string;
-}
-
-export type GameLookupFailure = "no-key" | "bad-key" | "offline" | "unreachable";
-
-export class GameLookupError extends Error {
-  constructor(readonly reason: GameLookupFailure) {
-    super(
-      {
-        "no-key": "Add a RAWG key in Settings to search for games.",
-        "bad-key": "RAWG did not accept the key. Check it in Settings.",
-        offline: "No connection.",
-        unreachable: "Could not reach RAWG.",
-      }[reason],
-    );
-  }
-}
 
 interface Named {
   name?: string;
@@ -57,29 +28,18 @@ interface RawgGame {
   description_raw?: string | null;
 }
 
-/** RAWG platform names as short chip labels. */
-export function shortPlatform(name: string): string {
-  return name
-    .replace(/^PlayStation (\d)$/, "PS$1")
-    .replace(/^PlayStation$/, "PS1")
-    .replace(/^Nintendo Switch( 2)?$/, (_m, two) => (two ? "Switch 2" : "Switch"))
-    .replace(/^Xbox Series S\/X$/, "Xbox Series")
-    .replace(/^Apple Macintosh$/, "Mac");
-}
-
-const KEEP = /^(PC|PS[1-5]|Switch( 2)?|Xbox One|Xbox Series|Xbox 360|macOS|Linux|iOS|Android)$/;
-
 export function fromRawg(g: RawgGame): GameMatch {
   const shots = (g.short_screenshots ?? []).map((s) => s.image).filter((s): s is string => !!s && s !== g.background_image);
   const extra = g.background_image_additional && !shots.includes(g.background_image_additional) ? [g.background_image_additional] : [];
   const year = g.released ? Number(g.released.slice(0, 4)) : undefined;
   return {
+    source: "rawg",
     rawg_id: g.id,
     slug: g.slug ?? String(g.id),
     title: (g.name ?? "").trim(),
     developer: g.developers?.map((d) => d.name).filter(Boolean).join(", ") || undefined,
     released: year && year > 1950 ? year : undefined,
-    available_on: [...new Set((g.platforms ?? []).map((p) => shortPlatform(p.platform?.name ?? "")).filter((n) => KEEP.test(n)))],
+    available_on: [...new Set((g.platforms ?? []).map((p) => shortPlatform(p.platform?.name ?? "")).filter(keepPlatform))],
     genres: (g.genres ?? []).map((x) => x.name ?? "").filter(Boolean),
     tags: (g.tags ?? []).filter((t) => !t.language || t.language === "eng").map((t) => t.name ?? "").filter(Boolean).slice(0, 12),
     image_url: g.background_image ?? undefined,
@@ -105,6 +65,7 @@ export class Rawg {
 
   /** Fills in what a search result leaves out: developer, description, extra artwork. */
   async details(m: GameMatch, signal?: AbortSignal): Promise<GameMatch> {
+    if (m.rawg_id === undefined) return m;
     const g = await this.get<RawgGame>(`/games/${m.rawg_id}`, signal);
     const full = fromRawg(g);
     return {

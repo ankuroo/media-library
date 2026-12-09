@@ -99,6 +99,7 @@ type Platform = "playstation" | "pc" | "steam_deck" | "switch";
 type Store = "steam" | "playstation" | "eshop" | "other";
 interface GameDetails {
   rawg_id?: number; rawg_slug?: string;
+  wikidata_id?: string;       // "Q29300592", when matched with the Wikidata backup
   owned_on?: Platform[];      // "You have it on"
   plays_on?: Platform[];      // starts as a copy of owned_on
   store?: Store;              // one, optional
@@ -106,11 +107,11 @@ interface GameDetails {
   time_to_beat?: number;      // RAWG average playtime, hours
   released?: number; available_on?: string[]; image_url?: string; screenshots?: string[]; description?: string;
   palette?: { base: string; accents: [string, string, string]; source_image_id?: string; generated?: boolean };
-  hero?: { mode: "original" | "converted" | "own"; svg?: string; own_svg?: string /* device only */; colours: number; simplify: number };
+  hero?: { mode: "original" | "converted" | "own"; svg?: string; own_svg?: string /* device only */; own_palette?: Palette; colours: number; simplify: number };
 }
 ```
 
-The palette and the Converted hero SVG come from one pass over the artwork when the game is matched, and never change on their own. With no artwork, or before it can be read, the palette is generated from genre, tone and title (`generated: true`) and upgraded once the art is read. How the page uses a palette (softened accents, contrast checks, per-theme tints) is worked out from it, never stored. Logging hours counts as a day played in `reading_days`.
+The palette and the Converted hero SVG come from one pass over the artwork when the game is matched, and never change on their own. `palette.source_image_id` is the image's URL, or `"own"` (your own hero image, whose colours are kept in `hero.own_palette`), `"file"` (an image chosen in Palette only for its colours), or `"chosen"` with `generated: true` (generated colours picked over the art, which the art is then not read over). With no artwork, or before it can be read, the palette is generated from genre, tone and title (`generated: true`) and upgraded once the art is read. How the page uses a palette (softened accents, contrast checks, per-theme tints) is worked out from it, never stored. Logging hours counts as a day played in `reading_days`.
 
 ### JSON backup format
 

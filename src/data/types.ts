@@ -63,6 +63,8 @@ export interface GameHero {
   svg?: string;
   /** Your own image, converted the same way. Device only: never exported. */
   own_svg?: string;
+  /** The palette read from your own image, offered in Palette. */
+  own_palette?: GamePalette;
   /** Converted settings, adjustable per game. */
   colours: number; // 5..9, default 7
   simplify: number; // 1 more detail .. 3 simpler, default 2
@@ -72,6 +74,8 @@ export interface GameHero {
 export interface GameDetails {
   rawg_id?: number;
   rawg_slug?: string;
+  /** The Wikidata item, when matched with the backup lookup ("Q29300592"). */
+  wikidata_id?: string;
   /** The platforms you own it on ("You have it on"). */
   owned_on?: Platform[];
   /** The platforms you play it on; starts as a copy of owned_on. */

@@ -48,6 +48,9 @@ function checkItem(v: unknown, i: number): Item {
 const HEX = /^#[0-9a-f]{6}$/i;
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
+const isPalette = (p: unknown): boolean =>
+  isObj(p) && isStr(p.base) && HEX.test(p.base) && Array.isArray(p.accents) && p.accents.length === 3 && p.accents.every((a) => isStr(a) && HEX.test(a));
+
 function checkGameDetails(d: Rec, w: string) {
   for (const k of ["owned_on", "plays_on"])
     if (d[k] !== undefined && !(Array.isArray(d[k]) && (d[k] as unknown[]).every((p) => PLATFORMS.includes(p as never))))
@@ -55,14 +58,11 @@ function checkGameDetails(d: Rec, w: string) {
   if (d.store !== undefined && !STORES.includes(d.store as never)) fail(w, `unknown store ${String(d.store)}`);
   for (const k of ["hours_played", "time_to_beat"])
     if (d[k] !== undefined && !(isNum(d[k]) && (d[k] as number) >= 0)) fail(w, `${k} must be a number of hours`);
-  if (d.palette !== undefined) {
-    const p = d.palette;
-    if (!isObj(p) || !isStr(p.base) || !HEX.test(p.base) || !Array.isArray(p.accents) || p.accents.length !== 3 || !p.accents.every((a) => isStr(a) && HEX.test(a)))
-      fail(w, "palette must be a base and three accent colours");
-  }
+  if (d.wikidata_id !== undefined && !(isStr(d.wikidata_id) && /^Q\d+$/.test(d.wikidata_id))) fail(w, "wikidata_id must look like Q123");
+  if (d.palette !== undefined && !isPalette(d.palette)) fail(w, "palette must be a base and three accent colours");
   if (d.hero !== undefined) {
     const h = d.hero;
-    if (!isObj(h) || !HERO_MODES.includes(h.mode as never) || !optStr(h.svg) || !optStr(h.own_svg) || !isNum(h.colours) || !isNum(h.simplify))
+    if (!isObj(h) || !HERO_MODES.includes(h.mode as never) || !optStr(h.svg) || !optStr(h.own_svg) || (h.own_palette !== undefined && !isPalette(h.own_palette)) || !isNum(h.colours) || !isNum(h.simplify))
       fail(w, "hero is malformed");
   }
 }
