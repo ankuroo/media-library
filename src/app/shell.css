@@ -300,3 +300,12 @@ body::after {
 .mini:disabled {
   opacity: 0.35;
 }
+
+.notice {
+  margin-top: 12px;
+  padding: 10px 13px;
+  border: var(--hair-w) solid var(--coral);
+  border-radius: var(--r-button);
+  background: var(--surface);
+  font: 500 13px/1.4 var(--serif);
+}
