@@ -3,7 +3,7 @@ import hades from "./fixtures/wikidata-search-hades.json";
 import hollow from "./fixtures/wikidata-search-hollow.json";
 import { GameLookupError } from "./games";
 import type { Fetcher } from "./types";
-import { fromWikidata, rankMatches, searchQuery, searchText, Wikidata, type WikidataRow } from "./wikidata";
+import { fromWikidata, rankMatches, searchQuery, searchText, steamAppId, steamArt, Wikidata, type WikidataRow } from "./wikidata";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const rows = (d: { results: { bindings: unknown[] } }) => d.results.bindings as WikidataRow[];
@@ -28,8 +28,12 @@ describe("Wikidata, the backup game lookup", () => {
       released: 2017,
       available_on: ["PC", "PS5", "PS4", "Switch 2", "Switch", "Xbox Series", "Xbox One", "macOS", "Linux"],
       tags: [],
-      screenshots: [],
+      image_url: "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/367520/library_hero.jpg",
     });
+    expect(hk?.screenshots).toEqual([
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/367520/header.jpg",
+      "https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/367520/library_600x900_2x.jpg",
+    ]);
     expect(hk?.rawg_id).toBeUndefined();
     expect(hk?.description).toBeUndefined(); // "2017 video game" adds nothing
     expect(fromWikidata({ item: { value: "http://www.wikidata.org/entity/Q1" }, label_mul: { value: "Tetris" } })?.title).toBe("Tetris");
@@ -43,6 +47,17 @@ describe("Wikidata, the backup game lookup", () => {
       image: { value: "http://commons.wikimedia.org/wiki/Special:FilePath/Minecraft%20-%20Block%20breaking.png" },
     });
     expect(m?.image_url).toBe("commons:Minecraft - Block breaking.png");
+    // Steam art wins over a Commons image; a malformed Steam id is ignored.
+    const both = (steam: string) => fromWikidata({ item: { value: "http://www.wikidata.org/entity/Q49740" }, label_en: { value: "Minecraft" }, image: { value: "http://commons.wikimedia.org/wiki/Special:FilePath/M.png" }, steam: { value: steam } });
+    expect(both("1145360")?.image_url).toBe(steamArt("1145360").image_url);
+    expect(both("../x")?.image_url).toBe("commons:M.png");
+  });
+
+  it("reads the Steam app id back from a Steam image address, for the credit", () => {
+    expect(steamAppId(steamArt("367520").screenshots[1])).toBe("367520");
+    expect(steamAppId("https://cdn.akamai.steamstatic.com/steam/apps/220/header.jpg")).toBe("220");
+    expect(steamAppId("https://media.rawg.io/media/games/x.jpg")).toBeUndefined();
+    expect(steamAppId(undefined)).toBeUndefined();
   });
 
   it("puts the game whose title is what you typed first", () => {
@@ -52,6 +67,7 @@ describe("Wikidata, the backup game lookup", () => {
   it("keeps typed text from breaking the query or adding search operators", () => {
     expect(searchText('Zelda: "Breath" \\ haswbstatement:P31=Q5')).toBe("Zelda: Breath haswbstatement P31=Q5");
     expect(searchQuery("x")).toContain('mwapi:srsearch "x haswbstatement:P31=Q7889"');
+    expect(searchQuery("x")).toContain("wdt:P1733"); // Steam app id
   });
 
   it("searches the query service without a key, naming the app in the header Wikimedia asks for", async () => {

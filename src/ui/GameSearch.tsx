@@ -67,7 +67,7 @@ export function GameSearch({ initialQuery = "", onPick, fallback, onLeave }: { i
         )}
         {state.kind === "done" && state.backup && (
           <p className="note" style={{ marginBottom: 10 }}>
-            {BACKUP_REASON[state.backup]}, so these are from Wikidata, which rarely has artwork. You can look a game up on RAWG later.{" "}
+            {BACKUP_REASON[state.backup]}, so these are from Wikidata, with artwork from Steam for games sold there. You can look a game up on RAWG later.{" "}
             {state.backup !== "unreachable" && (
               <Link to="/settings" onClick={onLeave}>
                 {state.backup === "no-key" ? "Add a key" : "Check the key"}
