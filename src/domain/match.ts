@@ -1,6 +1,7 @@
 // Turning catalogue results into library items, and recognising books already there.
-import type { BookDetails, Item } from "../data/types";
+import type { BookDetails, Item, TrackMode } from "../data/types";
 import type { BookMatch } from "../metadata/types";
+import { newStory } from "./collections";
 import { blankItem, type Destination } from "./newItem";
 
 /** Catalogue details in the shape of Item.details. Undefined values are left out. */
@@ -113,4 +114,24 @@ export function mergeInto(existing: Item, newer: Item): Item {
 function withoutNoMatch(d: Item["details"]): Item["details"] {
   const { no_match: _drop, ...rest } = d;
   return rest;
+}
+
+const COLLECTION_TITLE = /\b(collections?|collected|stories|tales|omnibus|complete|anthology)\b/i;
+const COLLECTION_SUBJECT = /\b(short stories|antholog(y|ies)|collections?)\b/i;
+
+/** A catalogue hint that a book holds several works. The owner is always asked; this only decides whether to ask. */
+export function looksLikeCollection(m: Pick<BookMatch, "title" | "subjects" | "contents">): boolean {
+  return m.contents.length >= 2 || COLLECTION_TITLE.test(m.title) || m.subjects.some((s) => COLLECTION_SUBJECT.test(s));
+}
+
+/**
+ * Turns a newly matched book into a collection, tracked the way the owner chose, and
+ * optionally with the contents the catalogue listed. Returns the container first.
+ */
+export function asCollection(item: Item, mode: TrackMode, contents: string[], newId: () => string, now?: string): Item[] {
+  const seen = new Set<string>();
+  const titles = contents.map((t) => t.trim()).filter((t) => t && !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase()));
+  const container: Item = { ...item, form: "collection", track_mode: mode, contents_count: titles.length || item.contents_count };
+  const stories = titles.map((t) => ({ ...newStory(container, t, newId(), now ?? container.added_at), source: "catalogue" }));
+  return [container, ...stories];
 }

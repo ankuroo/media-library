@@ -23,7 +23,7 @@ import { CollectionScreen } from "./CollectionScreen";
 
 /** Where a book came from, in words. "manual" is the default and not worth showing. */
 export function sourceText(source?: string): string | undefined {
-  if (!source || ["manual", "quick", "search", "scan"].includes(source)) return undefined;
+  if (!source || ["manual", "quick", "search", "scan", "catalogue"].includes(source)) return undefined;
   return source.charAt(0).toUpperCase() + source.slice(1);
 }
 

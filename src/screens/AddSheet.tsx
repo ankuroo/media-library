@@ -4,7 +4,7 @@ import { useAllItems } from "../app/hooks";
 import { repo } from "../data";
 import type { Item, TrackMode } from "../data/types";
 import { newId } from "../domain/ids";
-import { findMatchDuplicate, isPendingScan, matchToItem, pendingScan } from "../domain/match";
+import { asCollection, findMatchDuplicate, isPendingScan, looksLikeCollection, matchToItem, pendingScan } from "../domain/match";
 import { blankItem, DESTINATIONS, findDuplicate, fromQuickCapture, HEARD_FROM, withDestination, type Destination } from "../domain/newItem";
 import { lookup, LookupError, type BookMatch } from "../metadata";
 import { bookPath } from "../ui/BookRow";
@@ -62,6 +62,25 @@ function AlreadyHere({ dup, onOpen, children }: { dup: Item; onOpen: () => void;
   );
 }
 
+const SINGLE = { mode: "single" as const, title: "Not a collection", body: "Track it like any other book." };
+
+function TrackChoice<T extends string>({ value, onChange, extra = [] }: { value: T; onChange: (v: T) => void; extra?: { mode: T; title: string; body: string }[] }) {
+  return (
+    <div className="stack" role="radiogroup" aria-label="Tracking">
+      {[...(MODE_CHOICES as { mode: T; title: string; body: string }[]), ...extra].map((c) => (
+        <button key={c.mode} type="button" role="radio" aria-checked={value === c.mode} className={`choice${value === c.mode ? " is-on" : ""}`} onClick={() => onChange(c.mode)}>
+          <span className="title" style={{ fontWeight: 700 }}>
+            {c.title}
+          </span>
+          <span className="note" style={{ display: "block" }}>
+            {c.body}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** Scans saved before they could be looked up, drawn as a quiet dashed strip. */
 function PendingStrip({ items, onOpen }: { items: Item[]; onOpen: (i: Item) => void }) {
   if (!items.length) return null;
@@ -109,6 +128,10 @@ export function AddSheet({ initialDestination = "inbox", initialMode, prefill, o
   // Manual entry
   const [fields, setFields] = useState(fieldsFrom());
   const [track, setTrack] = useState<TrackMode>("each_story");
+
+  // A matched book that looks like a collection
+  const [matchTrack, setMatchTrack] = useState<TrackMode | "single">("each_story");
+  const [addContents, setAddContents] = useState(true);
 
   const pick = async (m: BookMatch) => {
     setPicked(m);
@@ -162,6 +185,12 @@ export function AddSheet({ initialDestination = "inbox", initialMode, prefill, o
     if (!picked) return;
     const item = matchToItem(picked, newId(), dest, mode === "scan" ? "scan" : "search");
     if (mode === "scan" && scannedIsbn) item.details.isbn = scannedIsbn;
+    if (looksLikeCollection(picked) && matchTrack !== "single") {
+      const [container, ...stories] = asCollection(item, matchTrack, picked.contents, newId);
+      await repo.saveItem(container);
+      if (addContents) for (const st of stories) await repo.saveItem(st);
+      return saved(container);
+    }
     await repo.saveItem(item);
     saved(item);
   };
@@ -239,6 +268,20 @@ export function AddSheet({ initialDestination = "inbox", initialMode, prefill, o
           )}
           <MatchPreview match={picked} loading={loadingDetails} />
           {matchDup && <AlreadyHere dup={matchDup} onOpen={() => open(matchDup)} />}
+          {looksLikeCollection(picked) && (
+            <>
+              <p className="label section-label" style={{ marginTop: 16 }}>
+                This looks like a collection. How do you want to track it?
+              </p>
+              <TrackChoice value={matchTrack} onChange={setMatchTrack} extra={[SINGLE]} />
+              {matchTrack !== "single" && picked.contents.length > 0 && (
+                <label className="check" style={{ marginTop: 12 }}>
+                  <input type="checkbox" checked={addContents} onChange={(e) => setAddContents(e.target.checked)} />
+                  <span>Add the {picked.contents.length} works the catalogue lists. You can edit them, or add them later.</span>
+                </label>
+              )}
+            </>
+          )}
           <DestinationPicker value={dest} onChange={setDest} />
           <button type="button" className="btn btn--primary btn--block" style={{ marginTop: 18 }} onClick={saveMatch}>
             {matchDup ? "Add another copy" : `Save to ${OWNERSHIP_LABEL[dest]}`}
@@ -317,25 +360,7 @@ export function AddSheet({ initialDestination = "inbox", initialMode, prefill, o
               {fields.form === "collection" && (
                 <>
                   <p className="label section-label">How do you want to track it?</p>
-                  <div className="stack" role="radiogroup" aria-label="Tracking">
-                    {MODE_CHOICES.map((c) => (
-                      <button
-                        key={c.mode}
-                        type="button"
-                        role="radio"
-                        aria-checked={track === c.mode}
-                        className={`choice${track === c.mode ? " is-on" : ""}`}
-                        onClick={() => setTrack(c.mode)}
-                      >
-                        <span className="title" style={{ fontWeight: 700 }}>
-                          {c.title}
-                        </span>
-                        <span className="note" style={{ display: "block" }}>
-                          {c.body}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
+                  <TrackChoice value={track} onChange={setTrack} />
                 </>
               )}
             </>

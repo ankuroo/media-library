@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Item } from "../data/types";
 import type { BookMatch } from "../metadata/types";
-import { applyMatch, findMatchDuplicate, isPendingScan, matchToItem, mergeInto, pendingScan } from "./match";
+import { applyMatch, asCollection, findMatchDuplicate, isPendingScan, looksLikeCollection, matchToItem, mergeInto, pendingScan } from "./match";
 import { blankItem, fromQuickCapture } from "./newItem";
 
 const wool: BookMatch = {
@@ -110,5 +110,27 @@ describe("pending scans", () => {
     expect(done.details.isbn).toBe("9780000000002");
     expect(done.details.no_match).toBeUndefined();
     expect(isPendingScan(done)).toBe(false);
+  });
+});
+
+describe("collections from the catalogue", () => {
+  const base = { title: "Piranesi", subjects: ["Fiction"], contents: [] as string[] };
+  it("spots a collection by contents, title words or subjects", () => {
+    expect(looksLikeCollection(base)).toBe(false);
+    expect(looksLikeCollection({ ...base, contents: ["One", "Two"] })).toBe(true);
+    expect(looksLikeCollection({ ...base, title: "Stories of Your Life and Others" })).toBe(true);
+    expect(looksLikeCollection({ ...base, title: "The Complete Sherlock Holmes" })).toBe(true);
+    expect(looksLikeCollection({ ...base, subjects: ["Short stories, American"] })).toBe(true);
+    expect(looksLikeCollection({ ...base, title: "Storybook" })).toBe(false);
+  });
+  it("builds a container and its stories, skipping blanks and repeats", () => {
+    let n = 0;
+    const item = matchToItem({ ...wool, title: "Stories" }, "c", "owned", "scan", "2026-12-01T00:00:00.000Z");
+    const [c, ...stories] = asCollection(item, "each_story", ["Tower of Babylon", " ", "Hell Is the Absence of God", "tower of babylon"], () => `s${++n}`);
+    expect(c).toMatchObject({ form: "collection", track_mode: "each_story", contents_count: 2 });
+    expect(stories.map((s) => [s.title, s.parent_id, s.ownership, s.form])).toEqual([
+      ["Tower of Babylon", "c", "owned", "short_story"],
+      ["Hell Is the Absence of God", "c", "owned", "short_story"],
+    ]);
   });
 });
