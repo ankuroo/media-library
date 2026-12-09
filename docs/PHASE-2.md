@@ -1,6 +1,6 @@
-# Phase 2: catalogue lookup, ISBN scanning and share (DRAFT)
+# Phase 2: catalogue lookup, ISBN scanning and share
 
-Status: draft for the owner's approval. Not started.
+Status: approved 9 December 2026, with the suggested answers to the open questions (see Decisions).
 
 Goal: adding a book takes seconds. Search Open Library (Google Books as fallback), scan an ISBN with the phone camera, send a link or title from another app through the Android share sheet, and match the quick captures from phase 1. Nothing that works offline today stops working offline.
 
@@ -25,10 +25,10 @@ On the Pixel, the owner can scan a book's barcode and save it in a few seconds, 
 ## Not in this phase
 AI (Reflect, Recommend, Suggest looks), Taste screen and reading calendar, markdown export, Supabase and sign-in. Paste a link to add a book is a later idea in the spec, not v1.
 
-## Open questions for the owner
+## Decisions (approved 9 December 2026)
 
-1. **Google Books key.** Google Books works without an API key at low volume, which suits one user. A key would have to sit in the browser code, so it would be public (it can be locked to the site's address). Suggest: no key, and add one later only if limits are hit.
-2. **Fallback scanner library** for browsers without the built-in reader (desktop Chrome on some systems, Firefox). Options: the `barcode-detector` polyfill (same interface as the built-in reader, about 1 MB of WebAssembly, self-hosted so it works offline), or ZXing (`@zxing/browser`, larger, older interface). Suggest: `barcode-detector`, loaded only when needed. Or skip the fallback, since the target is Chrome on Android, and keep manual ISBN entry.
-3. **Description.** The spec says the description is filled in automatically, but `Item` has no description field. Suggest: store it in `details.description` and show it collapsed on Book detail.
-4. **Subjects into tags.** The spec says tags hold free-form tags plus subjects from the catalogue. Open Library subjects are many and noisy ("Fiction", "Large type books", "nyt:...") and would bury the owner's own tags. Suggest: keep up to 8 cleaned subjects in `details.subjects`, shown quietly, and leave `tags` for the owner. Alternative: put the 5 most useful subjects straight into tags.
-5. **Catalogue ids.** Suggest storing `details.openlibrary_work`, `details.openlibrary_edition` and `details.google_books_id`, used for duplicate checks and re-lookups.
+1. **Google Books:** no API key. Add one later, locked to the site address, only if limits are hit.
+2. **Fallback scanner:** the `barcode-detector` polyfill, self-hosted and loaded only when the browser has no built-in reader. Manual ISBN entry is always available.
+3. **Description:** stored in `details.description`, shown collapsed on Book detail.
+4. **Subjects:** up to 8 cleaned subjects in `details.subjects`, shown quietly. `tags` stay the owner's own.
+5. **Catalogue ids:** `details.openlibrary_work`, `details.openlibrary_edition` and `details.google_books_id`, used for duplicate checks and re-lookups.
