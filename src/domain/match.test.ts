@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Item } from "../data/types";
 import type { BookMatch } from "../metadata/types";
-import { applyMatch, findMatchDuplicate, matchToItem, mergeInto } from "./match";
+import { applyMatch, findMatchDuplicate, isPendingScan, matchToItem, mergeInto, pendingScan } from "./match";
 import { blankItem, fromQuickCapture } from "./newItem";
 
 const wool: BookMatch = {
@@ -95,5 +95,20 @@ describe("mergeInto", () => {
       tags: ["a", "b"],
       details: { isbn: "1", pages: 500 },
     });
+  });
+});
+
+describe("pending scans", () => {
+  it("keeps the scanned ISBN and the chosen destination, and is promoted by a match", () => {
+    const p = pendingScan("9780000000002", "p", "owned", "2026-12-01T00:00:00.000Z");
+    expect(p).toMatchObject({ title: "ISBN 9780000000002", ownership: "owned", match_status: "pending", source: "scan" });
+    expect(isPendingScan(p)).toBe(true);
+    const done = applyMatch({ ...p, details: { ...p.details, no_match: true } }, wool);
+    expect(done.title).toBe(wool.title);
+    expect(done.match_status).toBe("matched");
+    expect(done.ownership).toBe("owned");
+    expect(done.details.isbn).toBe("9780000000002");
+    expect(done.details.no_match).toBeUndefined();
+    expect(isPendingScan(done)).toBe(false);
   });
 });

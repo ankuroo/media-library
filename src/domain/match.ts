@@ -33,6 +33,20 @@ export function matchToItem(m: BookMatch, id: string, destination: Destination, 
   };
 }
 
+/** A scan saved before it could be looked up: the ISBN is all that is known. */
+export function pendingScan(isbn: string, id: string, destination: Destination, now?: string): Item {
+  return {
+    ...blankItem(id, now),
+    title: `ISBN ${isbn}`,
+    ownership: destination,
+    match_status: "pending",
+    source: "scan",
+    details: { isbn },
+  };
+}
+
+export const isPendingScan = (i: Item) => i.match_status === "pending" && !!i.details.isbn;
+
 /**
  * Fills an existing item from a catalogue match. Title and author take the catalogue's
  * spelling; details only fill what is missing. The owner's notes, source, recommended by,
@@ -45,7 +59,7 @@ export function applyMatch(item: Item, m: BookMatch): Item {
     title: m.title || item.title,
     creator: m.creator || item.creator,
     match_status: "matched",
-    details: { ...matchDetails(m), ...stripUndefined(item.details), ...(pendingIsbn ? { isbn: pendingIsbn } : {}) },
+    details: { ...matchDetails(m), ...stripUndefined(withoutNoMatch(item.details)), ...(pendingIsbn ? { isbn: pendingIsbn } : {}) },
   };
 }
 
@@ -94,4 +108,9 @@ export function mergeInto(existing: Item, newer: Item): Item {
     tags: [...new Set([...existing.tags, ...newer.tags])],
     details: { ...newer.details, ...stripUndefined(existing.details) },
   };
+}
+
+function withoutNoMatch(d: Item["details"]): Item["details"] {
+  const { no_match: _drop, ...rest } = d;
+  return rest;
 }

@@ -4,20 +4,21 @@ import { useAllItems } from "../app/hooks";
 import { repo } from "../data";
 import type { Item, TrackMode } from "../data/types";
 import { newId } from "../domain/ids";
-import { findMatchDuplicate, matchToItem } from "../domain/match";
+import { findMatchDuplicate, isPendingScan, matchToItem, pendingScan } from "../domain/match";
 import { blankItem, DESTINATIONS, findDuplicate, fromQuickCapture, HEARD_FROM, withDestination, type Destination } from "../domain/newItem";
-import { lookup, type BookMatch } from "../metadata";
+import { lookup, LookupError, type BookMatch } from "../metadata";
 import { bookPath } from "../ui/BookRow";
 import { CatalogueSearch } from "../ui/CatalogueSearch";
 import { applyFields, fieldsFrom, ItemForm } from "../ui/ItemForm";
 import { OWNERSHIP_LABEL } from "../ui/ItemPills";
 import { MatchPreview } from "../ui/MatchPreview";
+import { Scanner } from "../ui/Scanner";
 import { Segmented } from "../ui/Segmented";
 import { Sheet } from "../ui/Sheet";
 import { useToast } from "../ui/toast";
 import { MODE_CHOICES } from "./CollectionScreen";
 
-export type AddMode = "search" | "quick" | "manual";
+export type AddMode = "scan" | "search" | "quick" | "manual";
 
 export interface AddPrefill {
   title?: string;
@@ -49,7 +50,8 @@ function AlreadyHere({ dup, onOpen, children }: { dup: Item; onOpen: () => void;
   return (
     <div className="notice" role="status" style={{ borderColor: "var(--hairline)" }}>
       <strong>{dup.title}</strong> is already in your library ({OWNERSHIP_LABEL[dup.ownership]}
-      {dup.ownership === "passed" && dup.passed_reason ? `: ${dup.passed_reason}` : ""}).
+      {dup.ownership === "passed" && dup.passed_reason ? `: ${dup.passed_reason}` : ""}
+      ).
       <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginTop: 8 }}>
         <button type="button" className="link" onClick={onOpen}>
           Open it
@@ -60,17 +62,42 @@ function AlreadyHere({ dup, onOpen, children }: { dup: Item; onOpen: () => void;
   );
 }
 
-/** Add a book: catalogue search, quick capture or manual entry. */
+/** Scans saved before they could be looked up, drawn as a quiet dashed strip. */
+function PendingStrip({ items, onOpen }: { items: Item[]; onOpen: (i: Item) => void }) {
+  if (!items.length) return null;
+  return (
+    <div className="pending-strip">
+      <p className="label">Pending scans</p>
+      {items.map((i) => (
+        <button key={i.id} type="button" className="row" onClick={() => onOpen(i)}>
+          <span className="row__main">
+            <span className="mono">{i.details.isbn}</span>
+            <span className="note" style={{ display: "block", margin: 0 }}>
+              {i.details.no_match ? "No match: add details by hand" : "Looks up when you are online"}
+            </span>
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Add a book: barcode scan, catalogue search, quick capture or manual entry. */
 export function AddSheet({ initialDestination = "inbox", initialMode, prefill, onClose }: Props) {
   const items = useAllItems();
   const toast = useToast();
   const nav = useNavigate();
-  const [mode, setMode] = useState<AddMode>(initialMode ?? (prefill ? "quick" : "search"));
+  const [mode, setMode] = useState<AddMode>(initialMode ?? (prefill ? "quick" : "scan"));
   const [dest, setDest] = useState<Destination>(initialDestination);
 
   // Search
   const [picked, setPicked] = useState<BookMatch | null>(null);
   const [loadingDetails, setLoadingDetails] = useState(false);
+
+  // Scan
+  const [scanBusy, setScanBusy] = useState(false);
+  const [noMatch, setNoMatch] = useState<string | null>(null);
+  const [scannedIsbn, setScannedIsbn] = useState<string | null>(null);
 
   // Quick capture
   const [title, setTitle] = useState(prefill?.title ?? "");
@@ -101,9 +128,40 @@ export function AddSheet({ initialDestination = "inbox", initialMode, prefill, o
     nav(bookPath(item));
   };
 
+  const savePending = async (isbn: string, why: string, noMatchFound = false) => {
+    const item = pendingScan(isbn, newId(), dest);
+    if (noMatchFound) item.details.no_match = true;
+    await repo.saveItem(item);
+    onClose();
+    toast(why, [{ label: "Open", run: () => nav(bookPath(item)) }]);
+  };
+
+  const scanned = async (isbn: string) => {
+    const known = items?.find((i) => !i.parent_id && i.details.isbn === isbn);
+    if (known && isPendingScan(known)) {
+      onClose();
+      toast("That ISBN is already waiting in your pending scans.");
+      return;
+    }
+    if (!navigator.onLine) return savePending(isbn, "Saved as a pending scan. It is looked up when you are online.");
+    setScanBusy(true);
+    try {
+      const m = await lookup.byIsbn(isbn);
+      setScannedIsbn(isbn);
+      if (m) setPicked(m);
+      else setNoMatch(isbn);
+    } catch (e) {
+      if (e instanceof LookupError) await savePending(isbn, "Could not reach the catalogue. Saved as a pending scan.");
+      else throw e;
+    } finally {
+      setScanBusy(false);
+    }
+  };
+
   const saveMatch = async () => {
     if (!picked) return;
-    const item = matchToItem(picked, newId(), dest, "search");
+    const item = matchToItem(picked, newId(), dest, mode === "scan" ? "scan" : "search");
+    if (mode === "scan" && scannedIsbn) item.details.isbn = scannedIsbn;
     await repo.saveItem(item);
     saved(item);
   };
@@ -113,7 +171,17 @@ export function AddSheet({ initialDestination = "inbox", initialMode, prefill, o
     if (!t.trim()) return;
     const item =
       mode === "quick"
-        ? fromQuickCapture({ title, creator, source: heard, recommended_by: by, note, destination: dest }, newId())
+        ? fromQuickCapture(
+            {
+              title,
+              creator,
+              source: heard,
+              recommended_by: by,
+              note,
+              destination: dest,
+            },
+            newId(),
+          )
         : withDestination(applyFields(blankItem(newId()), fields), dest, track);
     await repo.saveItem(item);
     saved(item);
@@ -133,7 +201,7 @@ export function AddSheet({ initialDestination = "inbox", initialMode, prefill, o
   );
 
   const typedTitle = mode === "quick" ? title : fields.title;
-  const typedDup = items && mode !== "search" ? findDuplicate(items, typedTitle, mode === "quick" ? creator : fields.creator) : undefined;
+  const typedDup = items && (mode === "quick" || mode === "manual") ? findDuplicate(items, typedTitle, mode === "quick" ? creator : fields.creator) : undefined;
   const matchDup = items && picked ? findMatchDuplicate(items, picked) : undefined;
 
   return (
@@ -146,9 +214,11 @@ export function AddSheet({ initialDestination = "inbox", initialMode, prefill, o
           value={mode}
           onChange={(m) => {
             setPicked(null);
+            setNoMatch(null);
             setMode(m);
           }}
           options={[
+            { value: "scan", label: "Scan" },
             { value: "search", label: "Search" },
             { value: "quick", label: "Quick" },
             { value: "manual", label: "Manual" },
@@ -156,24 +226,56 @@ export function AddSheet({ initialDestination = "inbox", initialMode, prefill, o
         />
       </div>
 
-      {mode === "search" &&
-        (picked ? (
-          <>
+      {(mode === "search" || mode === "scan") && picked && (
+        <>
+          {mode === "scan" ? (
+            <p className="label" style={{ margin: "12px 0" }}>
+              Matched from ISBN {scannedIsbn}
+            </p>
+          ) : (
             <button type="button" className="link" style={{ margin: "8px 0 12px" }} onClick={() => setPicked(null)}>
               Back to results
             </button>
-            <MatchPreview match={picked} loading={loadingDetails} />
-            {matchDup && <AlreadyHere dup={matchDup} onOpen={() => open(matchDup)} />}
-            <DestinationPicker value={dest} onChange={setDest} />
-            <button type="button" className="btn btn--primary btn--block" style={{ marginTop: 18 }} onClick={saveMatch}>
-              {matchDup ? "Add another copy" : `Save to ${OWNERSHIP_LABEL[dest]}`}
+          )}
+          <MatchPreview match={picked} loading={loadingDetails} />
+          {matchDup && <AlreadyHere dup={matchDup} onOpen={() => open(matchDup)} />}
+          <DestinationPicker value={dest} onChange={setDest} />
+          <button type="button" className="btn btn--primary btn--block" style={{ marginTop: 18 }} onClick={saveMatch}>
+            {matchDup ? "Add another copy" : `Save to ${OWNERSHIP_LABEL[dest]}`}
+          </button>
+        </>
+      )}
+      {mode === "search" && !picked && <CatalogueSearch onPick={(m) => void pick(m)} fallback={byHand} />}
+      {mode === "scan" && !picked && noMatch && (
+        <div style={{ marginTop: 12 }}>
+          <div className="notice" role="status" style={{ borderColor: "var(--hairline)" }}>
+            No catalogue has ISBN <span className="mono">{noMatch}</span>. Save it and add the details by hand, or try another way.
+          </div>
+          <div style={{ display: "flex", gap: 12, marginTop: 16 }}>
+            <button type="button" className="btn" style={{ flex: 1 }} onClick={() => setNoMatch(null)}>
+              Scan again
             </button>
-          </>
-        ) : (
-          <CatalogueSearch onPick={(m) => void pick(m)} fallback={byHand} />
-        ))}
+            <button
+              type="button"
+              className="btn btn--primary"
+              style={{ flex: 1 }}
+              onClick={() => void savePending(noMatch, "Saved. Add the details on the book page.", true)}
+            >
+              Save the ISBN
+            </button>
+          </div>
+          <DestinationPicker value={dest} onChange={setDest} />
+        </div>
+      )}
+      {mode === "scan" && !picked && !noMatch && (
+        <div style={{ marginTop: 12 }}>
+          <Scanner busy={scanBusy} onIsbn={(isbn) => void scanned(isbn)} />
+          <DestinationPicker value={dest} onChange={setDest} />
+          <PendingStrip items={(items ?? []).filter(isPendingScan)} onOpen={open} />
+        </div>
+      )}
 
-      {mode !== "search" && (
+      {(mode === "quick" || mode === "manual") && (
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -217,7 +319,14 @@ export function AddSheet({ initialDestination = "inbox", initialMode, prefill, o
                   <p className="label section-label">How do you want to track it?</p>
                   <div className="stack" role="radiogroup" aria-label="Tracking">
                     {MODE_CHOICES.map((c) => (
-                      <button key={c.mode} type="button" role="radio" aria-checked={track === c.mode} className={`choice${track === c.mode ? " is-on" : ""}`} onClick={() => setTrack(c.mode)}>
+                      <button
+                        key={c.mode}
+                        type="button"
+                        role="radio"
+                        aria-checked={track === c.mode}
+                        className={`choice${track === c.mode ? " is-on" : ""}`}
+                        onClick={() => setTrack(c.mode)}
+                      >
                         <span className="title" style={{ fontWeight: 700 }}>
                           {c.title}
                         </span>

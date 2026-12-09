@@ -32,6 +32,8 @@ export interface BookDetails {
   openlibrary_work?: string;
   openlibrary_edition?: string;
   google_books_id?: string;
+  /** A pending scan that the catalogues could not find. */
+  no_match?: boolean;
   /** Development seed data only. */
   example?: boolean;
   [key: string]: unknown;

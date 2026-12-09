@@ -509,3 +509,69 @@ p {
   text-transform: uppercase;
   color: var(--cover-ink);
 }
+
+/* Barcode scanner: a dark camera window with a quiet frame and sweep line. */
+.scanview {
+  position: relative;
+  height: 210px;
+  border-radius: 22px;
+  border: 2px solid var(--outline);
+  background: #16181c;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.scanview video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.scanview__frame {
+  position: absolute;
+  inset: 28px 36px;
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  border-radius: 14px;
+}
+.scanview__line {
+  position: absolute;
+  left: 36px;
+  right: 36px;
+  height: 2px;
+  background: var(--coral);
+  top: 30%;
+  animation: sweep 1.6s ease-in-out infinite alternate;
+}
+@keyframes sweep {
+  to {
+    top: 70%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scanview__line {
+    animation: none;
+    top: 50%;
+  }
+}
+.scanview__msg {
+  position: relative;
+  color: #f1f4fa;
+  text-align: center;
+  padding: 0 24px;
+  margin: 0;
+}
+.input.mono {
+  font-family: var(--mono);
+  letter-spacing: 0.04em;
+}
+.pending-strip {
+  margin-top: var(--s4);
+  border: 2px dashed var(--hairline);
+  border-radius: 16px;
+  padding: 10px 14px;
+}
+.pending-strip .row {
+  padding: 8px 0;
+}

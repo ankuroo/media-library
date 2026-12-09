@@ -33,6 +33,15 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
         navigateFallback: "/index.html",
+        // The fallback barcode reader is only downloaded on phones without a built-in one,
+        // so it is cached the first time it is used rather than precached for everyone.
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.endsWith(".wasm"),
+            handler: "CacheFirst",
+            options: { cacheName: "barcode-reader", expiration: { maxEntries: 2 } },
+          },
+        ],
       },
     }),
   ],
