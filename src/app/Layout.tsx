@@ -4,14 +4,14 @@ import { NavBar } from "../ui/NavBar";
 import { Sheet } from "../ui/Sheet";
 import { AddSheetContext, type AddRequest } from "./addSheet";
 
-const TAB_PATHS = ["/", "/queue", "/taste", "/settings"];
+const NAV_PATHS = ["/", "/queue", "/taste", "/settings", "/inbox"];
 
 export function Layout() {
   const { pathname } = useLocation();
   const [add, setAdd] = useState<AddRequest | null>(null);
   const openAdd = useCallback((req: AddRequest = {}) => setAdd(req), []);
   const closeAdd = useCallback(() => setAdd(null), []);
-  const showNav = TAB_PATHS.includes(pathname);
+  const showNav = NAV_PATHS.includes(pathname);
 
   return (
     <AddSheetContext.Provider value={openAdd}>

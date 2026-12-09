@@ -227,3 +227,15 @@ body::after {
   border: var(--outline-w) solid var(--outline);
   border-radius: 9px;
 }
+
+/* Inbox */
+.cover--unknown {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: var(--hair-w) dashed var(--muted);
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+  font: 700 18px var(--mono);
+}
