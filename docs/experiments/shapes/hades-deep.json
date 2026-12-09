@@ -1,0 +1,72 @@
+{
+  "name": "hades",
+  "width": 200,
+  "height": 112,
+  "candidates": 512,
+  "patience": 500,
+  "palette": [
+    "#36493f",
+    "#06130f",
+    "#092d24",
+    "#cad7ca",
+    "#4e695e",
+    "#660b0a",
+    "#869886"
+  ],
+  "runs": [
+    {
+      "set": "rect",
+      "colours": "free",
+      "shapes": 30,
+      "ms": 1365,
+      "rmse": 28.37,
+      "svg_bytes": 2395,
+      "file": "hades-deep-rect-free-30.svg"
+    },
+    {
+      "set": "rect",
+      "colours": "free",
+      "shapes": 50,
+      "ms": 1838,
+      "rmse": 26.18,
+      "svg_bytes": 3900,
+      "file": "hades-deep-rect-free-50.svg"
+    },
+    {
+      "set": "rect",
+      "colours": "free",
+      "shapes": 100,
+      "ms": 2618,
+      "rmse": 22.53,
+      "svg_bytes": 7631,
+      "file": "hades-deep-rect-free-100.svg"
+    },
+    {
+      "set": "mix",
+      "colours": "free",
+      "shapes": 30,
+      "ms": 2179,
+      "rmse": 29.97,
+      "svg_bytes": 2323,
+      "file": "hades-deep-mix-free-30.svg"
+    },
+    {
+      "set": "mix",
+      "colours": "free",
+      "shapes": 50,
+      "ms": 2780,
+      "rmse": 27.06,
+      "svg_bytes": 3717,
+      "file": "hades-deep-mix-free-50.svg"
+    },
+    {
+      "set": "mix",
+      "colours": "free",
+      "shapes": 100,
+      "ms": 4243,
+      "rmse": 23.14,
+      "svg_bytes": 7765,
+      "file": "hades-deep-mix-free-100.svg"
+    }
+  ]
+}

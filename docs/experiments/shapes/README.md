@@ -62,3 +62,21 @@ Error is per channel, on a 0 to 255 scale, at the working size. Lower is closer 
 
 ## What is committed, and what is not
 As with the hero experiment, the repo is public and the art belongs to its publishers. The shape SVGs and the comparison sheets are not committed; they were shared privately in the session. The JSON reports hold the settings and results for every run.
+
+## Follow-up: deep search, few shapes (9 December 2026)
+Asked for after the first sheets. The owner preferred rectangles in free colours, and saw potential in the mix in free colours with more search per shape and fewer shapes.
+
+Settings: free colours, 512 random tries per shape (8 times the first run), 500 nudges without improvement (about 4 times), snapshots at 30, 50 and 100 shapes. Rectangles and the mix only. Reports: `*-deep.json`.
+
+| Game | Rectangles at 100, standard / deep | Mix at 100, standard / deep | Mix at 50, deep | Rectangles at 300, standard |
+|---|---|---|---|---|
+| Hollow Knight | 20.68 / 19.10 | 21.96 / 20.45 | 25.00 | 14.13 |
+| Hades | 23.37 / 22.53 | 24.45 / 23.14 | 27.06 | 18.13 |
+| RDR2 | 26.49 / 24.18 | 26.92 / 25.16 | 30.61 | 19.10 |
+
+(RMSE, lower is closer.) For 100 shapes, a deep run takes 2.6 to 3 s for rectangles and 4 to 5 s for the mix here, about 1.5 to 2 times the standard run.
+
+- **Deep search helps a little.** At the same count, the error drops by about 4 to 9 percent. Shapes sit more neatly on edges, such as the Hollow Knight mask's horns and RDR2's hat brim.
+- **With fewer shapes the stars and semicircles show.** Each shape covers more, so the mix's character comes through. At 30 to 50 shapes it reads as a bold poster: you know the game by its colours and its big masses, not its details.
+- **Size is small:** 2 to 4 KB at 30 to 50 shapes, and 7 KB at 100.
+- **Rectangles at 300 with standard search are still the most recognisable.** The low-count mix is the more distinctive style.

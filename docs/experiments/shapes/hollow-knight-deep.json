@@ -1,0 +1,72 @@
+{
+  "name": "hollow-knight",
+  "width": 200,
+  "height": 113,
+  "candidates": 512,
+  "patience": 500,
+  "palette": [
+    "#191435",
+    "#9d7a95",
+    "#040308",
+    "#5c5076",
+    "#292e58",
+    "#f8eff2",
+    "#d0a4b9"
+  ],
+  "runs": [
+    {
+      "set": "rect",
+      "colours": "free",
+      "shapes": 30,
+      "ms": 1437,
+      "rmse": 27.15,
+      "svg_bytes": 2404,
+      "file": "hollow-knight-deep-rect-free-30.svg"
+    },
+    {
+      "set": "rect",
+      "colours": "free",
+      "shapes": 50,
+      "ms": 1892,
+      "rmse": 23.46,
+      "svg_bytes": 3879,
+      "file": "hollow-knight-deep-rect-free-50.svg"
+    },
+    {
+      "set": "rect",
+      "colours": "free",
+      "shapes": 100,
+      "ms": 2744,
+      "rmse": 19.1,
+      "svg_bytes": 7600,
+      "file": "hollow-knight-deep-rect-free-100.svg"
+    },
+    {
+      "set": "mix",
+      "colours": "free",
+      "shapes": 30,
+      "ms": 1644,
+      "rmse": 28.86,
+      "svg_bytes": 2237,
+      "file": "hollow-knight-deep-mix-free-30.svg"
+    },
+    {
+      "set": "mix",
+      "colours": "free",
+      "shapes": 50,
+      "ms": 2677,
+      "rmse": 25,
+      "svg_bytes": 3559,
+      "file": "hollow-knight-deep-mix-free-50.svg"
+    },
+    {
+      "set": "mix",
+      "colours": "free",
+      "shapes": 100,
+      "ms": 4094,
+      "rmse": 20.45,
+      "svg_bytes": 7184,
+      "file": "hollow-knight-deep-mix-free-100.svg"
+    }
+  ]
+}

@@ -4,6 +4,7 @@
 //
 //   npm i --no-save jpeg-js pngjs
 //   node scripts/shapes-experiment.mjs <image file> <name> <outDir> [--width 200] [--shapes 300]
+//     [--candidates 64] [--patience 120] [--snapshots 100,200,300] [--only mix-free,rect-free] [--tag x]
 //
 // Shape fitting: start from a flat background, then add one opaque shape at a time. For each
 // shape, try many random candidates, keep the one that brings the picture closest to the
@@ -28,16 +29,26 @@ const flag = (name, def) => {
   args.splice(i, 2);
   return v;
 };
+const text = (name, def) => {
+  const i = args.indexOf(`--${name}`);
+  if (i < 0) return def;
+  const v = args[i + 1];
+  args.splice(i, 2);
+  return v;
+};
 const WIDTH = flag("width", 200);
 const SHAPES = flag("shapes", 300);
+const CANDIDATES = flag("candidates", 64); // random tries per shape
+const PATIENCE = flag("patience", 120); // nudges without improvement before the shape is placed
+const SNAPSHOT_LIST = text("snapshots", "100,200,300");
+const ONLY = text("only", "");
+const TAG = text("tag", "");
 const [input, name, outDir] = args;
 if (!input || !name || !outDir) {
   console.error("usage: node scripts/shapes-experiment.mjs <file> <name> <outDir> [--width 200] [--shapes 300]");
   process.exit(1);
 }
-const SNAPSHOTS = [100, 200, 300].filter((n) => n <= SHAPES);
-const CANDIDATES = 64; // random tries per shape
-const PATIENCE = 120; // nudges without improvement before the shape is placed
+const SNAPSHOTS = SNAPSHOT_LIST.split(",").map(Number).filter((n) => n <= SHAPES);
 
 // ---------- image ----------
 async function load(file) {
@@ -302,14 +313,15 @@ await mkdir(outDir, { recursive: true });
 const report = { name, width: img.w, height: img.h, candidates: CANDIDATES, patience: PATIENCE, palette: palette.map(hex), runs: [] };
 for (const set of Object.keys(TYPES))
   for (const colours of ["free", "palette"]) {
+    if (ONLY && !ONLY.split(",").includes(`${set}-${colours}`)) continue;
     const r = fit(img, { set, palette: colours === "palette" ? palette : null, shapes: SHAPES, seed: 1 });
     for (const [n, snap] of Object.entries(r.snapshots)) {
       const s = svg(r, snap.shapes);
-      const file = `${name}-${set}-${colours}-${n}.svg`;
+      const file = `${name}${TAG ? `-${TAG}` : ""}-${set}-${colours}-${n}.svg`;
       await writeFile(path.join(outDir, file), s);
       report.runs.push({ set, colours, shapes: Number(n), ms: snap.ms, rmse: snap.rmse, svg_bytes: Buffer.byteLength(s), file });
     }
     const last = report.runs.at(-1);
     console.log(`${name} ${set.padEnd(8)} ${colours.padEnd(7)} ${last.shapes} shapes  ${String(last.ms).padStart(6)} ms  rmse ${last.rmse}  ${(last.svg_bytes / 1024).toFixed(1)} KB`);
   }
-await writeFile(path.join(outDir, `${name}.json`), JSON.stringify(report, null, 2) + "\n");
+await writeFile(path.join(outDir, `${name}${TAG ? `-${TAG}` : ""}.json`), JSON.stringify(report, null, 2) + "\n");
