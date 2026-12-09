@@ -32,7 +32,7 @@ function InboxCard({ item, onPass, onFind }: { item: Item; onPass: (i: Item) => 
   return (
     <article className="card">
       <Link to={bookPath(item)} style={{ display: "flex", gap: 13, color: "inherit", textDecoration: "none" }}>
-        {item.match_status === "unverified" ? <UnknownCover /> : <Cover width={52} {...item} />}
+        {item.match_status !== "matched" ? <UnknownCover /> : <Cover width={52} {...item} />}
         <div className="row__main">
           <div className="title" style={{ fontSize: 17, fontWeight: 700 }}>
             {item.title}

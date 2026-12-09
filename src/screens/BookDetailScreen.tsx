@@ -265,7 +265,11 @@ export function BookDetailScreen() {
 
       {(item.match_status === "unverified" || item.match_status === "pending") && !item.parent_id && (
         <div className="notice" style={{ display: "flex", alignItems: "center", gap: 12, borderColor: "var(--hairline)" }}>
-          <span className="row__main">{item.match_status === "pending" ? "Waiting to look up this ISBN." : "Needs details: only the title is known."}</span>
+          <span className="row__main">{item.match_status !== "pending"
+            ? "Needs details: only the title is known."
+            : item.details.no_match
+              ? "No match: add details by hand, or try another search."
+              : "Waiting to look up this ISBN. It is looked up when you are online."}</span>
           <button type="button" className="btn btn--small" style={{ marginBottom: 3 }} onClick={() => setPanel("find")}>
             Find this book
           </button>

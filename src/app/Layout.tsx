@@ -3,6 +3,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import { NavBar } from "../ui/NavBar";
 import { AddSheet } from "../screens/AddSheet";
 import { AddSheetContext, type AddRequest } from "./addSheet";
+import { usePendingScans } from "./usePendingScans";
 
 const NAV_PATHS = ["/", "/queue", "/taste", "/settings", "/inbox"];
 
@@ -12,6 +13,7 @@ export function Layout() {
   const openAdd = useCallback((req: AddRequest = {}) => setAdd(req), []);
   const closeAdd = useCallback(() => setAdd(null), []);
   const showNav = NAV_PATHS.includes(pathname);
+  usePendingScans();
 
   return (
     <AddSheetContext.Provider value={openAdd}>
