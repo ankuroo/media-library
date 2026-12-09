@@ -1,0 +1,45 @@
+{
+  "name": "red-dead-redemption-2-main",
+  "source": "https://media.rawg.io/media/games/511/5118aff5091cb3efec399c808f8c598f.jpg",
+  "original": "3840x2160",
+  "working": "480x270",
+  "settings": {
+    "k5": {
+      "file": "red-dead-redemption-2-main-k5.svg",
+      "bytes": 13812,
+      "gzip": 5386,
+      "paths": 35
+    },
+    "k7": {
+      "file": "red-dead-redemption-2-main-k7.svg",
+      "bytes": 16879,
+      "gzip": 6420,
+      "paths": 63
+    },
+    "k9": {
+      "file": "red-dead-redemption-2-main-k9.svg",
+      "bytes": 18293,
+      "gzip": 6994,
+      "paths": 79
+    }
+  },
+  "palette": [
+    {
+      "hex": "#ba0d17",
+      "share": 59.9
+    },
+    {
+      "hex": "#fba304",
+      "share": 14
+    },
+    {
+      "hex": "#e35b16",
+      "share": 1.6
+    },
+    {
+      "hex": "#5d0f0f",
+      "share": 3.6
+    }
+  ],
+  "ms": 3097
+}
