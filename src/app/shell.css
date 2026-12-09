@@ -518,3 +518,49 @@ body::after {
 .rawg-credit a {
   color: inherit;
 }
+
+/* Library grid: three covers across, each with its title and one status label. */
+.lib-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 12px;
+  margin: 14px 0 18px;
+}
+.grid-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.grid-cell__cover {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin-bottom: 3px;
+}
+.grid-cell__bar {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 9px;
+  height: 5px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  border: var(--hair-w) solid var(--outline);
+  overflow: hidden;
+}
+.grid-cell__bar > i {
+  display: block;
+  height: 100%;
+  background: var(--peach);
+}
+.grid-cell__title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font: 600 13px/1.25 var(--serif);
+}

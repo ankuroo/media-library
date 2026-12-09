@@ -1,12 +1,16 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAllItems, useAllReflections } from "../app/hooks";
+import { useLibraryLayout } from "../app/libraryView";
 import { percentRead } from "../domain/collections";
 import { shortDate } from "../domain/dates";
 import { formatHours, PLATFORM_LABEL, words } from "../domain/games";
 import {
   buildLibraryView,
+  coverProgress,
   EMPTY_QUERY,
+  gridEntries,
+  gridLabel,
   isRefined,
   libraryFilters,
   paramsFromQuery,
@@ -64,6 +68,39 @@ function ReadingNow({ entry }: { entry: Entry }) {
   );
 }
 
+/** One cover in the Grid: the cover, its title (two lines at most) and one status label in words. */
+function GridCell({ entry }: { entry: Entry }) {
+  const { item } = entry;
+  const label = gridLabel(entry);
+  const pct = coverProgress(entry);
+  return (
+    <Link className="grid-cell" to={bookPath(item)}>
+      <span className="grid-cell__cover">
+        <Cover width={110} fluid {...item} />
+        {pct !== undefined && (
+          <span className="grid-cell__bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${pct}% read`}>
+            <i style={{ width: `${pct}%` }} />
+          </span>
+        )}
+      </span>
+      <span className="grid-cell__title">{item.title}</span>
+      <span className={`pill pill--${label.tone}`}>{label.text}</span>
+    </Link>
+  );
+}
+
+function LibraryGrid({ entries, none, hide }: { entries: Entry[]; none: string; hide: boolean }) {
+  if (hide) return null;
+  if (!entries.length) return <p className="note empty">{none}</p>;
+  return (
+    <div className="lib-grid">
+      {entries.map((e) => (
+        <GridCell key={e.item.id} entry={e} />
+      ))}
+    </div>
+  );
+}
+
 function SearchResults({ items, results }: { items: Item[]; results: Item[] }) {
   if (!results.length) return <p className="note empty">Nothing in your library matches that.</p>;
   const byId = new Map(items.map((i) => [i.id, i]));
@@ -112,6 +149,7 @@ export function LibraryScreen() {
   const [filter, setFilter] = useState<LibraryFilter>("all");
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
+  const [layout, setLayout] = useLibraryLayout(type);
   const closeSearch = () => {
     setSearching(false);
     setQuery("");
@@ -175,6 +213,12 @@ export function LibraryScreen() {
               onClick={() => (searching ? closeSearch() : setSearching(true))}
             >
               <Icon name="search" size={18} />
+            </button>
+            <button type="button" className="btn btn--icon btn--tool" aria-label="List" aria-pressed={layout === "list"} onClick={() => setLayout("list")}>
+              <Icon name="rows" size={18} />
+            </button>
+            <button type="button" className="btn btn--icon btn--tool" aria-label="Grid" aria-pressed={layout === "grid"} onClick={() => setLayout("grid")}>
+              <Icon name="grid" size={18} />
             </button>
           </div>
         </div>
@@ -254,22 +298,28 @@ export function LibraryScreen() {
             </div>
           )}
 
-          {view.readingNow && <ReadingNow entry={view.readingNow} />}
+          {layout === "grid" ? (
+            !empty && <LibraryGrid entries={gridEntries(view)} none={refined ? `No ${w.many} match these filters.` : "Nothing here yet."} hide={emptyType && !refined} />
+          ) : (
+            <>
+              {view.readingNow && <ReadingNow entry={view.readingNow} />}
 
-          {!empty && view.sections.map((s) => (
-            <section key={s.title || "list"}>
-              {s.title ? <p className="label section-label">{s.title}</p> : <div style={{ height: 12 }} />}
-              {s.entries.length ? (
-                <div className="group">
-                  {s.entries.map((e) => (
-                    <BookRow key={e.item.id} item={e.item} status={e.status} contents={e.contents} />
-                  ))}
-                </div>
-              ) : (
-                <p className="note empty">{refined ? `No ${w.many} match these filters.` : "Nothing here yet."}</p>
-              )}
-            </section>
-          ))}
+              {!empty && view.sections.map((s) => (
+                <section key={s.title || "list"}>
+                  {s.title ? <p className="label section-label">{s.title}</p> : <div style={{ height: 12 }} />}
+                  {s.entries.length ? (
+                    <div className="group">
+                      {s.entries.map((e) => (
+                        <BookRow key={e.item.id} item={e.item} status={e.status} contents={e.contents} />
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="note empty">{refined ? `No ${w.many} match these filters.` : "Nothing here yet."}</p>
+                  )}
+                </section>
+              ))}
+            </>
+          )}
           {type === "game" && <RawgCredit />}
         </>
       )}
