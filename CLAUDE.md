@@ -3,14 +3,14 @@
 Read `README.md`, then the two PDFs in `docs/`. The spec and design are approved and are the source of truth. If this file and a PDF disagree, stop and ask.
 
 ## What this is
-A single-user personal media library (books only in v1) that replaces a chat-based book curator. It tracks books, backlog, wishlist and an Inbox of maybes, and uses the owner's own AI key for reflection and recommendations. The schema is generic so films, TV and games can be added later.
+A single-user personal media library (books first, then games, then films and TV) that replaces a chat-based book curator. It tracks books, backlog, wishlist and an Inbox of maybes, and uses the owner's own AI key for reflection and recommendations. The schema is generic so games (next), then films and TV, share the same data layer.
 
 ## Stack (decided)
 - React + Vite + TypeScript, with a PWA plugin. Installable, Android first, offline shell.
 - Phases 1 to 5 are local-first: data in IndexedDB (use Dexie or `idb`) behind a data-layer interface. No backend.
 - Phase 6 adds Supabase (Postgres, Google sign-in, row-level security) as a second adapter, with a one-time upload of local data. Do not build Supabase code before phase 6.
 - Hosting: Cloudflare Pages at library.jotunnheim.cloud. The repo connects to Pages; every push to main deploys.
-- Metadata: Open Library first, Google Books as fallback, behind an adapter interface so TMDB or IGDB can be added later.
+- Metadata: Open Library first, Google Books as fallback, behind an adapter interface. Games use RAWG (browser key, credit required; IGDB later needs a server step). TMDB for films and TV later.
 - ISBN scanning: native `BarcodeDetector` on Chrome Android, a fallback library, then manual entry. Needs HTTPS.
 - AI: the user's own API key, stored on the device, provider-agnostic (Gemini free tier first). Calls go straight from the browser. Runs only when the user taps an action, never in the background. Include a paste-into-chat fallback.
 
@@ -31,8 +31,14 @@ A single-user personal media library (books only in v1) that replaces a chat-bas
 - Type: a serif (Lora) for titles and the user's notes, a monospace (JetBrains Mono) for labels, dates and numbers. Long text is never monospace.
 - Outlines and the 3 to 4px tactile lower edge on cards and key buttons only.
 - Five tabs: Library, Queue, (raised Scan button), Taste, Settings. The Inbox is a pinned card on the Library.
-- Covers are generated, never fetched: genre picks a motif, tone adds one detail, author picks the colour family, title picks the accent and mirrors the shape. Deterministic. The motifs in the prototype are placeholders; the full genre list and final motifs come later.
+- Book covers are generated, never fetched: genre picks a motif, tone adds one detail, author picks the colour family, title picks the accent and mirrors the shape. Deterministic. The motifs in the prototype are placeholders; the full genre list and final motifs come later.
 - AVOID: faux-vintage textures, neon, glows, heavy shadows, game-style badges, streak pressure, cute copy.
+
+## Games (spec 2.2 to 2.5, phase 3a, before films and TV)
+- Same data layer and status values; labels change (Unplayed, Playing). Platforms: PlayStation, PC, Steam Deck, Switch. Hours played optional; subscriptions not tracked. One Library with a Books/Games switcher. No barcode scanning.
+- Each game detail page is themed from the game's artwork: base plus three accents, extracted once and stored in `details.palette`. Accents lightened and contrast-checked; text neutrals stay fixed; light, dark and true-black treatments differ. Generated fallback when no art.
+- Game hero image, three options per game: Original, Converted (default), Your own. Converted = edge-preserving smooth, about 5 to 7 flat colours, speckle removed, regions traced as simplified polygons, stored as a small SVG (about 15 to 30 KB) with the palette. Colour count and simplification are tunable per game. Bottom of the hero fades into the page. Averaged-triangle rendering was tried and dropped. Real RAWG images are for games only; book covers stay generated.
+- Check at build time: RAWG image terms (whether Original may be shown and cached), whether pixels can be read on the device or a Cloudflare function is needed, and tune the Converted look on real artwork.
 
 ## Working agreements
 - Work phase by phase from `docs/PHASE-1.md`. Small commits with clear messages. Run the app and check it in a browser before saying a task is done.
