@@ -1,0 +1,234 @@
+{
+  "name": "rdr2",
+  "width": 200,
+  "height": 113,
+  "candidates": 64,
+  "patience": 120,
+  "palette": [
+    "#b90717",
+    "#fba105",
+    "#0b0203",
+    "#866f67",
+    "#5a0f0f",
+    "#ecdecc",
+    "#d44918"
+  ],
+  "runs": [
+    {
+      "set": "circle",
+      "colours": "free",
+      "shapes": 100,
+      "ms": 969,
+      "rmse": 30.37,
+      "svg_bytes": 5355,
+      "file": "rdr2-circle-free-100.svg"
+    },
+    {
+      "set": "circle",
+      "colours": "free",
+      "shapes": 200,
+      "ms": 1683,
+      "rmse": 26.02,
+      "svg_bytes": 10552,
+      "file": "rdr2-circle-free-200.svg"
+    },
+    {
+      "set": "circle",
+      "colours": "free",
+      "shapes": 300,
+      "ms": 2584,
+      "rmse": 23.67,
+      "svg_bytes": 15756,
+      "file": "rdr2-circle-free-300.svg"
+    },
+    {
+      "set": "circle",
+      "colours": "palette",
+      "shapes": 100,
+      "ms": 1218,
+      "rmse": 31.97,
+      "svg_bytes": 5349,
+      "file": "rdr2-circle-palette-100.svg"
+    },
+    {
+      "set": "circle",
+      "colours": "palette",
+      "shapes": 200,
+      "ms": 2450,
+      "rmse": 28.85,
+      "svg_bytes": 10563,
+      "file": "rdr2-circle-palette-200.svg"
+    },
+    {
+      "set": "circle",
+      "colours": "palette",
+      "shapes": 300,
+      "ms": 3849,
+      "rmse": 27.46,
+      "svg_bytes": 15787,
+      "file": "rdr2-circle-palette-300.svg"
+    },
+    {
+      "set": "rect",
+      "colours": "free",
+      "shapes": 100,
+      "ms": 692,
+      "rmse": 26.49,
+      "svg_bytes": 7624,
+      "file": "rdr2-rect-free-100.svg"
+    },
+    {
+      "set": "rect",
+      "colours": "free",
+      "shapes": 200,
+      "ms": 1064,
+      "rmse": 21.98,
+      "svg_bytes": 15092,
+      "file": "rdr2-rect-free-200.svg"
+    },
+    {
+      "set": "rect",
+      "colours": "free",
+      "shapes": 300,
+      "ms": 1305,
+      "rmse": 19.1,
+      "svg_bytes": 22559,
+      "file": "rdr2-rect-free-300.svg"
+    },
+    {
+      "set": "rect",
+      "colours": "palette",
+      "shapes": 100,
+      "ms": 523,
+      "rmse": 27.49,
+      "svg_bytes": 7609,
+      "file": "rdr2-rect-palette-100.svg"
+    },
+    {
+      "set": "rect",
+      "colours": "palette",
+      "shapes": 200,
+      "ms": 908,
+      "rmse": 23.71,
+      "svg_bytes": 15053,
+      "file": "rdr2-rect-palette-200.svg"
+    },
+    {
+      "set": "rect",
+      "colours": "palette",
+      "shapes": 300,
+      "ms": 1399,
+      "rmse": 21.98,
+      "svg_bytes": 22542,
+      "file": "rdr2-rect-palette-300.svg"
+    },
+    {
+      "set": "triangle",
+      "colours": "free",
+      "shapes": 100,
+      "ms": 719,
+      "rmse": 25.05,
+      "svg_bytes": 6554,
+      "file": "rdr2-triangle-free-100.svg"
+    },
+    {
+      "set": "triangle",
+      "colours": "free",
+      "shapes": 200,
+      "ms": 1000,
+      "rmse": 20.93,
+      "svg_bytes": 13008,
+      "file": "rdr2-triangle-free-200.svg"
+    },
+    {
+      "set": "triangle",
+      "colours": "free",
+      "shapes": 300,
+      "ms": 1242,
+      "rmse": 18.28,
+      "svg_bytes": 19432,
+      "file": "rdr2-triangle-free-300.svg"
+    },
+    {
+      "set": "triangle",
+      "colours": "palette",
+      "shapes": 100,
+      "ms": 554,
+      "rmse": 26.85,
+      "svg_bytes": 6595,
+      "file": "rdr2-triangle-palette-100.svg"
+    },
+    {
+      "set": "triangle",
+      "colours": "palette",
+      "shapes": 200,
+      "ms": 801,
+      "rmse": 23.41,
+      "svg_bytes": 13048,
+      "file": "rdr2-triangle-palette-200.svg"
+    },
+    {
+      "set": "triangle",
+      "colours": "palette",
+      "shapes": 300,
+      "ms": 1044,
+      "rmse": 21.55,
+      "svg_bytes": 19487,
+      "file": "rdr2-triangle-palette-300.svg"
+    },
+    {
+      "set": "mix",
+      "colours": "free",
+      "shapes": 100,
+      "ms": 884,
+      "rmse": 26.92,
+      "svg_bytes": 7577,
+      "file": "rdr2-mix-free-100.svg"
+    },
+    {
+      "set": "mix",
+      "colours": "free",
+      "shapes": 200,
+      "ms": 1337,
+      "rmse": 22.58,
+      "svg_bytes": 15327,
+      "file": "rdr2-mix-free-200.svg"
+    },
+    {
+      "set": "mix",
+      "colours": "free",
+      "shapes": 300,
+      "ms": 1702,
+      "rmse": 19.72,
+      "svg_bytes": 23111,
+      "file": "rdr2-mix-free-300.svg"
+    },
+    {
+      "set": "mix",
+      "colours": "palette",
+      "shapes": 100,
+      "ms": 733,
+      "rmse": 28.8,
+      "svg_bytes": 7734,
+      "file": "rdr2-mix-palette-100.svg"
+    },
+    {
+      "set": "mix",
+      "colours": "palette",
+      "shapes": 200,
+      "ms": 1347,
+      "rmse": 24.65,
+      "svg_bytes": 15434,
+      "file": "rdr2-mix-palette-200.svg"
+    },
+    {
+      "set": "mix",
+      "colours": "palette",
+      "shapes": 300,
+      "ms": 2430,
+      "rmse": 22.8,
+      "svg_bytes": 23116,
+      "file": "rdr2-mix-palette-300.svg"
+    }
+  ]
+}

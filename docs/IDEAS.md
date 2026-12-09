@@ -8,3 +8,4 @@ Ideas that came up during the build and are not in the spec. Nothing here is bui
 - **Duplicate merge.** Phase 1 warns when a title is already in the library; the spec's merge prompt belongs with catalogue matching in phase 2.
 - Yearly Wrapped summary (needs finished_at, captured from phase 1).
 - Steam library import (needs a server step).
+- **Shapes hero.** (Built 9 December 2026 as the Shapes and Poster hero options; see PHASE-3A.) Rebuild a game's art from simple shapes (triangles, rectangles, circles, semicircles, stars) by shape fitting, as a fourth hero option next to Original, Converted and Your own. Tested 9 December 2026: see `docs/experiments/shapes/`. Triangles or rectangles in palette colours at about 300 shapes read best, at about 20 KB of SVG.

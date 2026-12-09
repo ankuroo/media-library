@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { addToQueue, deleteWithUndo, removeFromQueue, saveReflection, updateItem } from "../app/actions";
-import { chooseGeneratedPalette, chooseOwnPalette, paletteFromFile, readGameArt, setOwnImage, useArtUpgrade } from "../app/games";
+import { chooseGeneratedPalette, chooseOwnPalette, drawHeroStyle, paletteFromFile, readGameArt, setOwnImage, useArtUpgrade } from "../app/games";
 import { useQueue, useReflections } from "../app/hooks";
 import { useGameTheme } from "../app/useGameTheme";
 import type { HeroMode, Item, Ownership, Platform, Store } from "../data/types";
@@ -39,13 +39,34 @@ const OWN_CHOICES: { value: Ownership; label: string }[] = [
 /** An SVG string as an image source: shown, never run. */
 const svgSrc = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 
-/** The hero at the top of the page. Falls back to Converted, then to the generated cover. */
-function Hero({ item, mode }: { item: Item; mode: HeroMode }) {
+/** The average colour of the top strip of an image, for the status bar above it. Undefined if the pixels cannot be read. */
+function topColour(img: HTMLImageElement): string | undefined {
+  try {
+    const c = document.createElement("canvas");
+    c.width = 24;
+    c.height = 24;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    if (!ctx) return undefined;
+    ctx.drawImage(img, 0, 0, 24, 24);
+    const d = ctx.getImageData(0, 0, 24, 2).data;
+    let r = 0, g = 0, b = 0;
+    for (let i = 0; i < d.length; i += 4) [r, g, b] = [r + d[i], g + d[i + 1], b + d[i + 2]];
+    const n = d.length / 4;
+    return "#" + [r, g, b].map((v) => Math.round(v / n).toString(16).padStart(2, "0")).join("");
+  } catch {
+    return undefined;
+  }
+}
+
+/** The hero at the top of the page, under the top bar. Falls back to Converted, then to the generated cover. */
+function Hero({ item, mode, onTop }: { item: Item; mode: HeroMode; onTop: (colour: string | undefined) => void }) {
   const hero = heroOf(item);
   const [broken, setBroken] = useState(false);
   let src: string | undefined;
   if (mode === "original" && item.details.image_url && !broken) src = item.details.image_url;
   else if (mode === "own" && hero.own_svg) src = svgSrc(hero.own_svg);
+  else if (mode === "shapes" && hero.shapes_svg) src = svgSrc(hero.shapes_svg);
+  else if (mode === "poster" && hero.poster_svg) src = svgSrc(hero.poster_svg);
   if (!src && hero.svg) src = svgSrc(hero.svg);
   return (
     <div className="game-hero" aria-hidden="true">
@@ -56,6 +77,7 @@ function Hero({ item, mode }: { item: Item; mode: HeroMode }) {
           alt=""
           crossOrigin={src.startsWith("http") ? "anonymous" : undefined}
           onError={() => setBroken(true)}
+          onLoad={(e) => onTop(topColour(e.currentTarget))}
           decoding="async"
         />
       ) : (
@@ -332,7 +354,11 @@ export function GameDetailScreen({ item }: { item: Item }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [panel, setPanel] = useState<Panel>(null);
   const [converting, setConverting] = useState(false);
-  useGameTheme(item.details.palette ?? generatedPalette(item));
+  const [drawing, setDrawing] = useState<"shapes" | "poster" | null>(null);
+  // The status bar takes the colour at the top of the hero, while the hero shows an image.
+  const [heroTop, setHeroTop] = useState<string>();
+  const heroHasImage = !!(heroOf(item).svg || heroOf(item).own_svg || item.details.image_url);
+  useGameTheme(item.details.palette ?? generatedPalette(item), heroHasImage ? heroTop : undefined);
   useArtUpgrade(item);
 
   const w = words("game");
@@ -353,6 +379,14 @@ export function GameDetailScreen({ item }: { item: Item }) {
       return;
     }
     void save((i) => ({ ...i, details: { ...i.details, hero: { ...heroOf(i), mode } } }));
+    // Shapes and Poster are drawn the first time they are chosen, then kept.
+    if ((mode === "shapes" && !hero.shapes_svg) || (mode === "poster" && !hero.poster_svg)) {
+      setDrawing(mode);
+      void drawHeroStyle(item.id, mode).then((ok) => {
+        setDrawing(null);
+        if (!ok) toast("Could not read the artwork. Try again when online.");
+      });
+    }
   };
   const onOwnFile = async (file: File | undefined) => {
     if (fileRef.current) fileRef.current.value = "";
@@ -448,6 +482,7 @@ export function GameDetailScreen({ item }: { item: Item }) {
   const heroModes = [
     ...(d.image_url ? [{ value: "original" as HeroMode, label: "Original" }] : []),
     { value: "converted" as HeroMode, label: "Converted" },
+    ...(d.image_url ? [{ value: "shapes" as HeroMode, label: "Shapes" }, { value: "poster" as HeroMode, label: "Poster" }] : []),
     { value: "own" as HeroMode, label: "Your own" },
   ];
 
@@ -461,7 +496,7 @@ export function GameDetailScreen({ item }: { item: Item }) {
           </button>
         }
       />
-      <Hero item={item} mode={hero.mode} />
+      <Hero item={item} mode={hero.mode} onTop={setHeroTop} />
 
       <div className="game-head">
         <h1 className="h1" style={{ fontSize: 28, lineHeight: 1.12 }}>
@@ -487,9 +522,16 @@ export function GameDetailScreen({ item }: { item: Item }) {
       <div className="game-rows">
         <div className="game-row">
           <span className="label">Hero</span>
-          <Segmented label="Hero" value={hero.mode} onChange={setHero} options={heroModes} />
+          <div className="chips chips--wrap" role="radiogroup" aria-label="Hero">
+            {heroModes.map((o) => (
+              <button key={o.value} type="button" role="radio" className="chip" aria-checked={hero.mode === o.value} aria-pressed={hero.mode === o.value} onClick={() => setHero(o.value)}>
+                {o.label}
+              </button>
+            ))}
+          </div>
         </div>
         {converting && <p className="meta">Converting your image…</p>}
+        {drawing && <p className="meta">Drawing {drawing === "shapes" ? "shapes" : "the poster"}… a few seconds</p>}
         {hero.mode === "own" && hero.own_svg && (
           <button type="button" className="link" style={{ alignSelf: "flex-end" }} onClick={() => fileRef.current?.click()}>
             Choose another image

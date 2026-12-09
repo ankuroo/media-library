@@ -11,6 +11,7 @@ vi.mock("../hero", async () => {
   const { hexToRgb, rgbToLab } = await import("../domain/colour");
   const hexToLab = (h: string) => rgbToLab(hexToRgb(h));
   return {
+    drawShapeHero: async (source: string, style: string) => `<svg>${style} of ${source}</svg>`,
     convertImage: async (source: string | Blob) => {
       const hex = typeof source === "string" ? (source.includes("shot") ? "#2050c0" : "#c03020") : "#20a050";
       return { svg: `<svg>${hex}</svg>`, clusters: [{ lab: hexToLab(hex), share: 0.7 }, { lab: hexToLab("#101010"), share: 0.3 }] };
@@ -18,7 +19,7 @@ vi.mock("../hero", async () => {
   };
 });
 
-const { chooseGeneratedPalette, chooseOwnPalette, paletteFromFile, readGameArt, searchGames, setOwnImage } = await import("./games");
+const { chooseGeneratedPalette, chooseOwnPalette, drawHeroStyle, paletteFromFile, readGameArt, searchGames, setOwnImage } = await import("./games");
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 
@@ -117,5 +118,34 @@ describe("where the palette comes from", () => {
     expect(await palette(gid)).toMatchObject({ generated: true, source_image_id: CHOSEN });
     await readGameArt(gid, { source: "https://media.rawg.io/main.jpg" });
     expect((await palette(gid)).generated).toBeUndefined();
+  });
+});
+
+describe("Shapes and Poster heroes", () => {
+  beforeEach(() => vi.stubGlobal("navigator", { onLine: true }));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("draws from the art once, keeps it while the hero is retuned, and redraws for new art", async () => {
+    const g = blankGame("s1");
+    await repo.saveItem({ ...g, details: { ...g.details, image_url: "https://media.rawg.io/main.jpg", screenshots: ["https://media.rawg.io/shot.jpg"] } });
+    await readGameArt("s1");
+    expect(await drawHeroStyle("s1", "poster")).toBe(true);
+    let hero = (await repo.getItem("s1"))!.details.hero!;
+    expect(hero.poster_svg).toBe("<svg>poster of https://media.rawg.io/main.jpg</svg>");
+    expect(hero.art_source).toBe("https://media.rawg.io/main.jpg");
+
+    await readGameArt("s1", { colours: 5 });
+    expect((await repo.getItem("s1"))!.details.hero?.poster_svg).toBe(hero.poster_svg);
+
+    await repo.saveItem({ ...(await repo.getItem("s1"))!, details: { ...(await repo.getItem("s1"))!.details, hero: { ...hero, mode: "poster" } } });
+    await readGameArt("s1", { source: "https://media.rawg.io/shot.jpg" });
+    await vi.waitFor(async () => expect((await repo.getItem("s1"))!.details.hero?.poster_svg).toBe("<svg>poster of https://media.rawg.io/shot.jpg</svg>"));
+    hero = (await repo.getItem("s1"))!.details.hero!;
+    expect(hero.shapes_svg).toBeUndefined();
+  });
+
+  it("needs art", async () => {
+    await repo.saveItem(blankGame("s2"));
+    expect(await drawHeroStyle("s2", "shapes")).toBe(false);
   });
 });

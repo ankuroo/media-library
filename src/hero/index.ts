@@ -2,6 +2,7 @@
 import type { GamePalette } from "../data/types";
 import { paletteFromClusters } from "../domain/palette";
 import type { Converted, ConvertOptions } from "./convert";
+import type { ShapeStyle } from "./shapes";
 import HeroWorker from "./hero.worker?worker";
 
 let worker: Worker | undefined;
@@ -29,6 +30,15 @@ export function convertImage(source: string | Blob, options: ConvertOptions): Pr
     waiting.set(id, { resolve, reject });
     getWorker().postMessage({ id, source, options });
   });
+}
+
+/** The Shapes or Poster hero for an artwork URL: an SVG of simple shapes. Takes a few seconds. */
+export function drawShapeHero(source: string | Blob, style: ShapeStyle): Promise<string> {
+  const id = ++next;
+  return new Promise<Converted>((resolve, reject) => {
+    waiting.set(id, { resolve, reject });
+    getWorker().postMessage({ id, source, style });
+  }).then((r) => r.svg);
 }
 
 /** The hero SVG and the palette from one pass over an artwork URL. */

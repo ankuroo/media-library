@@ -62,7 +62,7 @@ function checkGameDetails(d: Rec, w: string) {
   if (d.palette !== undefined && !isPalette(d.palette)) fail(w, "palette must be a base and three accent colours");
   if (d.hero !== undefined) {
     const h = d.hero;
-    if (!isObj(h) || !HERO_MODES.includes(h.mode as never) || !optStr(h.svg) || !optStr(h.own_svg) || (h.own_palette !== undefined && !isPalette(h.own_palette)) || !isNum(h.colours) || !isNum(h.simplify))
+    if (!isObj(h) || !HERO_MODES.includes(h.mode as never) || !optStr(h.svg) || !optStr(h.own_svg) || !optStr(h.shapes_svg) || !optStr(h.art_source) || !optStr(h.poster_svg) || (h.own_palette !== undefined && !isPalette(h.own_palette)) || !isNum(h.colours) || !isNum(h.simplify))
       fail(w, "hero is malformed");
   }
 }

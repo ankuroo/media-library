@@ -395,6 +395,12 @@ p {
   width: 100%;
   height: 100%;
 }
+.cover--art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 
 /* ---------- toast and sheet ---------- */
 .toast {

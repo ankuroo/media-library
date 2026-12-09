@@ -43,8 +43,8 @@ export type Platform = "playstation" | "pc" | "steam_deck" | "switch";
 export const PLATFORMS: Platform[] = ["playstation", "pc", "steam_deck", "switch"];
 export type Store = "steam" | "playstation" | "eshop" | "other";
 export const STORES: Store[] = ["steam", "playstation", "eshop", "other"];
-export type HeroMode = "original" | "converted" | "own";
-export const HERO_MODES: HeroMode[] = ["original", "converted", "own"];
+export type HeroMode = "original" | "converted" | "own" | "shapes" | "poster";
+export const HERO_MODES: HeroMode[] = ["original", "converted", "own", "shapes", "poster"];
 
 /** Colours taken from a game's artwork once, when it is matched (spec 2.5, section 10). */
 export interface GamePalette {
@@ -61,10 +61,16 @@ export interface GameHero {
   mode: HeroMode;
   /** The Converted look, traced from the source image. */
   svg?: string;
+  /** The image the Converted, Shapes and Poster heroes were drawn from (its URL). */
+  art_source?: string;
   /** Your own image, converted the same way. Device only: never exported. */
   own_svg?: string;
   /** The palette read from your own image, offered in Palette. */
   own_palette?: GamePalette;
+  /** The art rebuilt from about 300 rectangles; drawn the first time Shapes is chosen. */
+  shapes_svg?: string;
+  /** The art rebuilt from about 50 mixed shapes (circles, rectangles, triangles, semicircles, stars). */
+  poster_svg?: string;
   /** Converted settings, adjustable per game. */
   colours: number; // 5..9, default 7
   simplify: number; // 1 more detail .. 3 simpler, default 2

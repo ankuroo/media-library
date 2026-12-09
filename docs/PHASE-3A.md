@@ -138,6 +138,18 @@ Asked for after RAWG sign-up kept failing. IGDB stays for later (it needs a Clou
 - **Palette choices.** Palette, Change can recalculate from the selected artwork, take the colours from your own hero image ("Yours"), take them from any image you choose (only the colours are kept), or go back to generated colours. Retuning the hero keeps a palette you chose. After you add your own hero image, a toast offers its colours.
 - **Steam artwork (approved 9 December 2026).** Wikidata usually records a game's Steam app id (P1733). Steam's images sit at fixed addresses and send `access-control-allow-origin: *`, so they are read on the device with no key and no server step. A Wikidata match uses Steam's wide key art (`library_hero.jpg`) for the hero and palette, with the store header and the portrait cover as the other sources in Palette. Steam art wins over a Commons image. It is treated like RAWG art: Converted and the palette are made on the device, Original is shown with "Artwork from Steam" linked to the game's Steam page, and images are cached on the device only. Only games sold on Steam get art; Switch and PlayStation exclusives wait for IGDB.
 - Steam terms, as read: there is no key and the Steam Web API is not used, only the public image addresses, which neither the Web API terms nor the Steam Subscriber Agreement address. The Web API terms allow showing Steam data "to end users for their personal use" with links to Valve. The images belong to each game's publisher, as with RAWG.
+- **Art to the top, art on covers (asked for 9 December 2026).** The hero now runs to the top of the screen, under the back, Online and ⋯ buttons. Android's status bar takes the average colour of the hero's top strip. A game's cover in Library, Queue and Inbox rows shows its Converted art (your own image's, if the hero uses it), cropped to the cover's shape. The generated cover stays for games with no art and in the Genre and tone preview.
+- **Shapes and Poster heroes (approved 9 December 2026).** Two more hero options, after the shapes experiment (`docs/experiments/shapes/`):
+  - **Shapes:** about 300 rectangles in free colours.
+  - **Poster:** about 50 mixed shapes (circles, rectangles, triangles, semicircles, stars) in free colours, with a deep search per shape.
+
+  How they work:
+  - Each is drawn in the worker the first time it is chosen ("Drawing… a few seconds"), then stored as a small SVG in `hero.shapes_svg` or `hero.poster_svg`. Shapes is about 20 KB, Poster about 4 KB.
+  - Both are drawn from the same image as Converted (`hero.art_source`). A new source image redraws the one in use, and the other is drawn again when next chosen.
+  - Wide art is cropped to its centre (at most 1.6:1) so every shape lands in what the hero shows.
+  - The game's cover in rows follows the chosen look.
+  - The hero choices are now wrapping chips, since five don't fit in one segmented row.
+  - Drawn in Chromium here in 1 to 2.5 s. Not yet timed on the Pixel.
 - Checked in a browser with Wikidata answers recorded live, because Wikimedia rate-limits this build machine's headless browser.
 
 ## Done when

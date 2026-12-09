@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from "react";
+import type { GameHero } from "../data/types";
 import { coverSpec, type CoverInput } from "../domain/cover";
 
 const INK = "#2B2B2B";
@@ -9,13 +10,40 @@ interface Props extends CoverInput {
   width: number;
   /** Show the title and author on the cover (detail views). */
   labels?: boolean;
+  /** A game's Converted art is shown in place of the generated cover when it has one. */
+  type?: string;
+  details?: { hero?: GameHero };
+  /** False to always show the generated cover (the genre and tone preview). */
+  art?: boolean;
 }
 
-/** A generated cover. Decorative: the title is always shown as text next to it. */
-export function Cover({ width, labels = false, ...book }: Props) {
+/** The art a game's cover shows: the hero's look (your own image, Shapes or Poster) when it has one, else Converted. */
+export function gameCoverSvg(type: string | undefined, hero: GameHero | undefined): string | undefined {
+  if (type !== "game" || !hero) return undefined;
+  const chosen = { own: hero.own_svg, shapes: hero.shapes_svg, poster: hero.poster_svg }[hero.mode as "own" | "shapes" | "poster"];
+  return chosen || hero.svg || undefined;
+}
+
+/** A generated cover, or a game's Converted art. Decorative: the title is always shown as text next to it. */
+export function Cover({ width, labels = false, art = true, type, details, ...book }: Props) {
+  const height = Math.round(width * (H / W));
+  const svg = art ? gameCoverSvg(type, details?.hero) : undefined;
+  if (svg) return <ArtCover svg={svg} width={width} height={height} />;
+  return <GeneratedCover width={width} height={height} labels={labels} {...book} />;
+}
+
+/** The Converted SVG, cropped to the cover's shape. Shown as an image, never run. */
+function ArtCover({ svg, width, height }: { svg: string; width: number; height: number }) {
+  return (
+    <div className="cover cover--art" aria-hidden="true" style={{ width, height }}>
+      <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`} alt="" decoding="async" />
+    </div>
+  );
+}
+
+function GeneratedCover({ width, height, labels, ...book }: CoverInput & { width: number; height: number; labels: boolean }) {
   const s = coverSpec(book);
   const uid = useId().replace(/:/g, "");
-  const height = Math.round(width * (H / W));
 
   let shape: ReactNode = null;
   switch (s.motif) {

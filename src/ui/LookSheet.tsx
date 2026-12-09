@@ -20,7 +20,7 @@ export function LookSheet({ item, onChange, onClose }: Props) {
     <Sheet label="Cover look" onClose={onClose}>
       <h2 className="h2">Look</h2>
       <div style={{ display: "flex", justifyContent: "center", margin: "14px 0" }}>
-        <Cover width={96} labels {...item} />
+        <Cover width={96} labels art={false} {...item} />
       </div>
       <p className="label section-label">{game ? "Genre" : "Genre (examples for now)"}</p>
       <div className="chips chips--wrap">
