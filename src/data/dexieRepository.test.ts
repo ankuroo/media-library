@@ -182,3 +182,67 @@ describe("example seed", () => {
     expect(await seedIfEmpty(repo)).toBe(false);
   });
 });
+
+describe("games", () => {
+  const game = (over: Partial<Item> = {}): Item =>
+    book({
+      type: "game",
+      title: "Hollow Knight",
+      creator: "Team Cherry",
+      details: {
+        rawg_id: 9767,
+        owned_on: ["switch", "pc"],
+        plays_on: ["steam_deck"],
+        store: "steam",
+        hours_played: 14,
+        palette: { base: "#04080b", accents: ["#4a8479", "#1d4940", "#91ada9"], source_image_id: "https://media.rawg.io/x.jpg" },
+        hero: { mode: "own", svg: "<svg/>", own_svg: "<svg>mine</svg>", colours: 7, simplify: 2 },
+      },
+      ...over,
+    });
+
+  it("round-trips a game, leaving your own hero image and the RAWG key on the device", async () => {
+    const g = game();
+    await repo.saveItem(g);
+    await repo.saveSettings({ rawg_key: "secret" });
+    const json = await repo.exportAll();
+    expect(json).not.toContain("mine");
+    expect(json).not.toContain("secret");
+    const file = JSON.parse(json);
+    expect(file.format).toBe(2);
+    expect(file.items[0].details.hero).toEqual({ mode: "converted", svg: "<svg/>", colours: 7, simplify: 2 });
+    expect(file.items[0].details.palette.accents).toHaveLength(3);
+
+    // On the same device, the import puts the device-only values back.
+    await repo.importAll(json);
+    const back = await repo.getItem(g.id);
+    expect(back?.details.hero?.own_svg).toBe("<svg>mine</svg>");
+    expect(back?.details.hero?.mode).toBe("own");
+    expect((await repo.getSettings()).rawg_key).toBe("secret");
+
+    // On a new device there is nothing to put back: the hero falls back to Converted.
+    const fresh = new DexieRepository(`test-${++dbn}`);
+    await fresh.importAll(json);
+    expect((await fresh.getItem(g.id))?.details.hero?.mode).toBe("converted");
+    expect((await fresh.getSettings()).rawg_key).toBeUndefined();
+  });
+
+  it("still imports format 1 backups", async () => {
+    const file = JSON.parse(await repo.exportAll());
+    file.format = 1;
+    file.items = [book()];
+    await repo.importAll(JSON.stringify(file));
+    expect(await repo.listItems()).toHaveLength(1);
+  });
+
+  it("rejects malformed game details", async () => {
+    const base = JSON.parse(await repo.exportAll());
+    const bad = (details: object) => JSON.stringify({ ...base, items: [game({ details: details as Item["details"] })] });
+    await expect(repo.importAll(bad({ owned_on: ["xbox"] }))).rejects.toThrow(/unknown platform/);
+    await expect(repo.importAll(bad({ store: "gog" }))).rejects.toThrow(/unknown store/);
+    await expect(repo.importAll(bad({ hours_played: -1 }))).rejects.toThrow(/hours/);
+    await expect(repo.importAll(bad({ palette: { base: "#000000", accents: ["#111111"] } }))).rejects.toThrow(/palette/);
+    await expect(repo.importAll(bad({ hero: { mode: "poster", colours: 7, simplify: 2 } }))).rejects.toThrow(/hero/);
+    await expect(repo.importAll(bad({ hero: { mode: "converted", colours: 7, simplify: 2 } }))).resolves.toBeUndefined();
+  });
+});

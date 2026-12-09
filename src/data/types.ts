@@ -1,6 +1,6 @@
 // Types from docs/DATA-MODEL.md (spec section 3).
 
-export type MediaType = "book" | "film" | "tv" | "game"; // only "book" in v1
+export type MediaType = "book" | "film" | "tv" | "game"; // books, then games (phase 3a)
 export type Ownership = "inbox" | "wishlist" | "owned" | "borrowed" | "passed";
 export type ReadStatus = "unread" | "in_progress" | "finished" | "dropped";
 export type MatchStatus = "matched" | "unverified" | "pending";
@@ -39,6 +39,56 @@ export interface BookDetails {
   [key: string]: unknown;
 }
 
+export type Platform = "playstation" | "pc" | "steam_deck" | "switch";
+export const PLATFORMS: Platform[] = ["playstation", "pc", "steam_deck", "switch"];
+export type Store = "steam" | "playstation" | "eshop" | "other";
+export const STORES: Store[] = ["steam", "playstation", "eshop", "other"];
+export type HeroMode = "original" | "converted" | "own";
+export const HERO_MODES: HeroMode[] = ["original", "converted", "own"];
+
+/** Colours taken from a game's artwork once, when it is matched (spec 2.5, section 10). */
+export interface GamePalette {
+  base: string; // #rrggbb
+  accents: [string, string, string];
+  /** The image the colours came from (its URL); none for a generated palette. */
+  source_image_id?: string;
+  /** Made from genre, tone and title because there was no artwork to read. */
+  generated?: boolean;
+}
+
+/** The hero at the top of a game page. */
+export interface GameHero {
+  mode: HeroMode;
+  /** The Converted look, traced from the source image. */
+  svg?: string;
+  /** Your own image, converted the same way. Device only: never exported. */
+  own_svg?: string;
+  /** Converted settings, adjustable per game. */
+  colours: number; // 5..9, default 7
+  simplify: number; // 1 more detail .. 3 simpler, default 2
+}
+
+/** Game-specific values kept in Item.details. */
+export interface GameDetails {
+  rawg_id?: number;
+  rawg_slug?: string;
+  /** The platforms you own it on ("You have it on"). */
+  owned_on?: Platform[];
+  /** The platforms you play it on; starts as a copy of owned_on. */
+  plays_on?: Platform[];
+  store?: Store;
+  hours_played?: number;
+  /** Average playtime in hours, from RAWG. */
+  time_to_beat?: number;
+  released?: number;
+  /** Where RAWG says it is available, as RAWG names them (shown in search results). */
+  available_on?: string[];
+  image_url?: string;
+  screenshots?: string[];
+  palette?: GamePalette;
+  hero?: GameHero;
+}
+
 export interface Item {
   id: string; // uuid
   type: MediaType;
@@ -64,7 +114,7 @@ export interface Item {
   url?: string;
   length?: string;
   passed_reason?: string;
-  details: BookDetails; // isbn, series, position, pages, publisher ...
+  details: BookDetails & GameDetails; // isbn, pages ... for books; platforms, palette ... for games
   updated_at: string; // latest edit wins
 }
 
@@ -105,6 +155,8 @@ export interface Settings {
   ai_provider?: string;
   ai_model?: string;
   last_exported_at?: string;
+  /** RAWG API key for game search. Device only: never exported (phase 3a). */
+  rawg_key?: string;
   /** Set once start and finish dates have been copied into reading days (phase 3). */
   reading_days_backfilled?: boolean;
 }
@@ -118,7 +170,8 @@ export interface ReadingDay {
 
 export interface ExportFile {
   app: "media-library-curator";
-  format: 1;
+  /** 2 since phase 3a (games); format 1 files still import. */
+  format: 1 | 2;
   exported_at: string;
   items: Item[];
   reflections: Reflection[];
