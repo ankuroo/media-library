@@ -132,6 +132,12 @@ Sources:
       - switch the hero options;
       - check the page in airplane mode.
 
+## Added 9 December 2026: Wikidata backup and palette choices
+Asked for after RAWG sign-up kept failing. IGDB stays for later (it needs a Cloudflare function).
+- **Wikidata backup.** When RAWG cannot be used (no key, key refused, RAWG down), game search uses Wikidata's query service. It needs no key, answers browser calls, and its data is CC0. One query returns the title, developer, year, platforms, genres and a Commons image when there is one, which is rare. Results say they are from Wikidata and why. Offline, neither is tried. A game matched on Wikidata keeps `wikidata_id`; looking it up on RAWG later brings RAWG's facts and art and keeps your entries. Credits read "Game data from RAWG and Wikidata". More, "Look up on RAWG" is now "Look up game details".
+- **Palette choices.** Palette, Change can recalculate from the selected artwork, take the colours from your own hero image ("Yours"), take them from any image you choose (only the colours are kept), or go back to generated colours. Retuning the hero keeps a palette you chose. After you add your own hero image, a toast offers its colours.
+- Checked in a browser with Wikidata answers recorded live, because Wikimedia rate-limits this build machine's headless browser.
+
 ## Done when
 You can add a game by search, quick capture or manual entry, online or offline. It appears in the Games side of the Library and can be filtered by platform. Its page is themed from its own artwork with a Converted hero, and everything survives export and import and works offline.
 

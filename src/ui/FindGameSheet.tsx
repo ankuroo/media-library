@@ -4,7 +4,7 @@ import { matchGame } from "../app/games";
 import { useAllItems } from "../app/hooks";
 import type { Item } from "../data/types";
 import { findGameDuplicate } from "../domain/gameMatch";
-import type { GameMatch } from "../metadata/rawg";
+import type { GameMatch } from "../metadata/games";
 import { bookPath } from "./BookRow";
 import { FindBookSheet } from "./FindBookSheet";
 import { GameSearch, gameMeta } from "./GameSearch";
@@ -13,7 +13,7 @@ import { RawgCredit } from "./RawgCredit";
 import { Sheet } from "./Sheet";
 import { useToast } from "./toast";
 
-/** Match a game to RAWG. Fills in details and reads its art; never touches your notes, platforms or hours. */
+/** Match a game to RAWG (or Wikidata, when RAWG cannot be used). Fills in details and reads its art; never touches your notes, platforms or hours. */
 export function FindGameSheet({ item, onClose }: { item: Item; onClose: () => void }) {
   const items = useAllItems();
   const toast = useToast();

@@ -25,9 +25,9 @@ describe("readingEvents", () => {
     expect(readingEvents(g, { ...g, details: { hours_played: 3.5 } }, ON)).toEqual([{ date: ON, item_id: "b" }]);
     expect(readingEvents(g, { ...g, details: { hours_played: 1 } }, ON)).toEqual([]);
   });
-  it("counts a drop today and records nothing for undoing or other edits", () => {
+  it("records nothing for a drop, undoing or other edits", () => {
     const b = startReading(book(), "2026-12-01");
-    expect(readingEvents(b, drop(b), ON)).toEqual([{ date: ON, item_id: "b" }]);
+    expect(readingEvents(b, drop(b), ON)).toEqual([]);
     expect(readingEvents(b, markUnread(b), ON)).toEqual([]);
     expect(readingEvents(b, { ...b, rating: 4, notes: "x" }, ON)).toEqual([]);
   });

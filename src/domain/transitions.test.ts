@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Item } from "../data/types";
-import { drop, finish, markUnread, setPagesRead, startReading } from "./transitions";
+import { drop, finish, markUnread, setPagesRead, setStarted, startReading } from "./transitions";
+import { readingEvents } from "./readingDays";
 
 const base: Item = {
   id: "1",
@@ -52,5 +53,26 @@ describe("transitions", () => {
     expect(setPagesRead(base, -3).details.pages_read).toBe(0);
     expect(setPagesRead({ ...base, details: {} }, 900).details.pages_read).toBe(900);
     expect(setPagesRead(base, Number.NaN).details.pages_read).toBeUndefined();
+  });
+});
+
+describe("dates for things read before the app", () => {
+  it("finishes an unstarted book with a start date set in the past, and both count on the calendar", () => {
+    const done = setStarted(finish(base, "2024-03-10", 4), "2024-02-01");
+    expect(done).toMatchObject({ status: "finished", started_at: "2024-02-01", finished_at: "2024-03-10", rating: 4 });
+    expect(readingEvents(base, done, "2026-12-09")).toEqual([
+      { date: "2024-02-01", item_id: "1" },
+      { date: "2024-03-10", item_id: "1" },
+    ]);
+  });
+  it("leaves the start unknown when not given, and clears it when emptied", () => {
+    expect(setStarted(finish(base, "2024-03-10"), "").started_at).toBeUndefined();
+    expect("started_at" in setStarted({ ...base, started_at: "2024-01-01" }, undefined)).toBe(false);
+  });
+  it("changes the start of something in progress, never into the future", () => {
+    const reading = startReading(base, "2026-12-01");
+    expect(setStarted(reading, "2026-10-15").started_at).toBe("2026-10-15");
+    expect(setStarted(reading, "2999-01-01").started_at).toBe("2026-12-01");
+    expect(setStarted(reading, "not a date").started_at).toBe("2026-12-01");
   });
 });

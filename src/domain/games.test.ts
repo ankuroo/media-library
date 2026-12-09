@@ -53,4 +53,13 @@ describe("games", () => {
     expect(gameGenreFrom(["Racing"])).toBe("Sports and Racing");
     expect(gameGenreFrom(["Board Games"])).toBeUndefined();
   });
+
+  it("maps Wikidata genre names too", () => {
+    expect(gameGenreFrom(["2D platform game", "soulsvania", "Metroidvania"])).toBe("Platformer");
+    expect(gameGenreFrom(["roguelike"])).toBe("Roguelike");
+    expect(gameGenreFrom(["survival horror game"])).toBe("Horror");
+    expect(gameGenreFrom(["farm life sim"])).toBe("Simulation");
+    expect(gameGenreFrom(["soulslike", "action role-playing game"])).toBe("RPG");
+    expect(gameGenreFrom(["action-adventure game"])).toBe("Adventure");
+  });
 });

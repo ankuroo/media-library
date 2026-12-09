@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react";
-import { GameLookupError, type GameLookupFailure, type GameMatch } from "../metadata/rawg";
-import { rawg } from "./games";
+import { GameLookupError, type GameLookupFailure, type GameMatch } from "../metadata/games";
+import { searchGames, type GameSearchResult } from "./games";
 
-export type GameSearchState = { kind: "idle" } | { kind: "loading" } | { kind: "done"; results: GameMatch[] } | { kind: "failed"; reason: GameLookupFailure };
+export type GameSearchState =
+  | { kind: "idle" }
+  | { kind: "loading" }
+  | { kind: "done"; results: GameMatch[]; backup?: GameSearchResult["backup"] }
+  | { kind: "failed"; reason: GameLookupFailure };
 type Settled = Exclude<GameSearchState, { kind: "idle" } | { kind: "loading" }>;
 
-/** Searches RAWG after typing pauses. Earlier requests are cancelled; tries again on reconnect. */
+/** Searches RAWG (or Wikidata, when RAWG cannot be used) after typing pauses. Earlier requests are cancelled; tries again on reconnect. */
 export function useGameSearch(query: string, delayMs = 500): [GameSearchState, () => void] {
   const [attempt, setAttempt] = useState(0);
   const [settled, setSettled] = useState<{ key: string; state: Settled } | null>(null);
@@ -16,10 +20,9 @@ export function useGameSearch(query: string, delayMs = 500): [GameSearchState, (
     if (q.length < 2) return;
     const ctrl = new AbortController();
     const t = window.setTimeout(() => {
-      rawg
-        .search(q, ctrl.signal)
-        .then((results) => {
-          if (!ctrl.signal.aborted) setSettled({ key, state: { kind: "done", results } });
+      searchGames(q, ctrl.signal)
+        .then(({ results, backup }) => {
+          if (!ctrl.signal.aborted) setSettled({ key, state: { kind: "done", results, backup } });
         })
         .catch((e) => {
           if (ctrl.signal.aborted) return;

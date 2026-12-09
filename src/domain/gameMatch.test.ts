@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { Item } from "../data/types";
-import type { GameMatch } from "../metadata/rawg";
+import type { GameMatch } from "../metadata/games";
 import { applyGameMatch, blankGame, findGameDuplicate, gameMatchToItem, withGeneratedPalette } from "./gameMatch";
 
 const hk: GameMatch = {
+  source: "rawg",
   rawg_id: 9767,
   slug: "hollow-knight",
   title: "Hollow Knight",
@@ -38,6 +39,19 @@ describe("game matches", () => {
     expect(applyGameMatch(art, hk).details.palette?.base).toBe("#000000"); // read from art: kept
   });
 
+  it("makes a game from a Wikidata match, with its id and no RAWG ids", () => {
+    const wd: GameMatch = { ...hk, source: "wikidata", rawg_id: undefined, slug: undefined, wikidata_id: "Q29300592", image_url: undefined, screenshots: [], playtime: undefined };
+    const g = gameMatchToItem(wd, "g2", "owned", { owned_on: [] });
+    expect(g.details).toMatchObject({ wikidata_id: "Q29300592", released: 2017 });
+    expect(g.details.rawg_id).toBeUndefined();
+    expect(g.details.rawg_slug).toBeUndefined();
+    expect(g.details.palette?.generated).toBe(true);
+
+    // Looked up on RAWG later: RAWG's facts and art come in, both ids stay, your hours too.
+    const later = applyGameMatch({ ...g, details: { ...g.details, hours_played: 5, available_on: ["PC"] } }, hk);
+    expect(later.details).toMatchObject({ rawg_id: 9767, rawg_slug: "hollow-knight", wikidata_id: "Q29300592", hours_played: 5, available_on: ["PC", "PS4", "Switch"], image_url: "https://media.rawg.io/hk.jpg" });
+  });
+
   it("finds a game already in the library", () => {
     const g = gameMatchToItem(hk, "g1", "owned", { owned_on: [] });
     const book: Item = { ...g, id: "b1", type: "book", details: {} };
@@ -45,5 +59,9 @@ describe("game matches", () => {
     expect(findGameDuplicate([book, { ...g, details: {} }], { rawg_id: 1, title: "The Hollow Knight" })?.id).toBe("g1");
     expect(findGameDuplicate([book], hk)).toBeUndefined();
     expect(findGameDuplicate([g], hk, "g1")).toBeUndefined();
+    // No ids on either side is not a match; a Wikidata id is.
+    const typed = { ...g, id: "g3", title: "Celeste", details: {} };
+    expect(findGameDuplicate([typed], { title: "Hades" })).toBeUndefined();
+    expect(findGameDuplicate([{ ...typed, details: { wikidata_id: "Q1" } }], { title: "Other", wikidata_id: "Q1" })?.id).toBe("g3");
   });
 });

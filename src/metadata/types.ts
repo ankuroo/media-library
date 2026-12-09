@@ -26,7 +26,7 @@ export interface BookMatch {
   ids: CatalogueIds;
 }
 
-export type Fetcher = (url: string, init?: { signal?: AbortSignal }) => Promise<Response>;
+export type Fetcher = (url: string, init?: { signal?: AbortSignal; headers?: Record<string, string> }) => Promise<Response>;
 
 /** One metadata service (Open Library, Google Books; later TMDB or IGDB for other media). */
 export interface MetadataSource {

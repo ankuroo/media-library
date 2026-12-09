@@ -1,12 +1,18 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useGameSearch } from "../app/useGameSearch";
-import type { GameMatch } from "../metadata/rawg";
+import { matchKey, type GameMatch } from "../metadata/games";
 import { Icon } from "./Icon";
 
 export const gameMeta = (m: GameMatch) => [m.developer, m.released].filter(Boolean).join(" / ") || "Year unknown";
 
-/** Title search against RAWG, with plain states for no key, offline and errors. */
+/** Title search against RAWG, or Wikidata when RAWG cannot be used, with plain states for no key, offline and errors. */
+
+const BACKUP_REASON = {
+  "no-key": "There is no RAWG key yet",
+  "bad-key": "RAWG did not accept the key",
+  unreachable: "RAWG could not be reached",
+} as const;
 export function GameSearch({ initialQuery = "", onPick, fallback, onLeave }: { initialQuery?: string; onPick: (m: GameMatch) => void; fallback?: React.ReactNode; onLeave?: () => void }) {
   const [query, setQuery] = useState(initialQuery);
   const [state, retry] = useGameSearch(query);
@@ -20,18 +26,18 @@ export function GameSearch({ initialQuery = "", onPick, fallback, onLeave }: { i
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Game title"
           autoComplete="off"
-          aria-label="Search RAWG"
+          aria-label="Search games"
           autoFocus={!initialQuery}
         />
       </label>
       <div style={{ marginTop: 12 }} aria-live="polite">
-        {state.kind === "idle" && <p className="note">Search RAWG by title.</p>}
+        {state.kind === "idle" && <p className="note">Search by title.</p>}
         {state.kind === "loading" && <p className="meta">Searching…</p>}
         {state.kind === "failed" && (
           <div className="notice">
             {state.reason === "no-key" && (
               <>
-                Game search needs a free RAWG key.{" "}
+                Wikidata could not be reached, and RAWG needs a free key.{" "}
                 <Link to="/settings" onClick={onLeave}>
                   Add it in Settings
                 </Link>
@@ -40,7 +46,7 @@ export function GameSearch({ initialQuery = "", onPick, fallback, onLeave }: { i
             )}
             {state.reason === "bad-key" && (
               <>
-                RAWG did not accept the key.{" "}
+                Wikidata could not be reached, and RAWG did not accept the key.{" "}
                 <Link to="/settings" onClick={onLeave}>
                   Check it in Settings
                 </Link>
@@ -50,7 +56,7 @@ export function GameSearch({ initialQuery = "", onPick, fallback, onLeave }: { i
             {state.reason === "offline" && "Search needs a connection. It will try again when you are back online."}
             {state.reason === "unreachable" && (
               <>
-                Could not reach RAWG.{" "}
+                Could not reach RAWG or Wikidata.{" "}
                 <button type="button" className="link" onClick={retry}>
                   Try again
                 </button>
@@ -59,11 +65,21 @@ export function GameSearch({ initialQuery = "", onPick, fallback, onLeave }: { i
             {fallback && <div style={{ marginTop: 8 }}>{fallback}</div>}
           </div>
         )}
+        {state.kind === "done" && state.backup && (
+          <p className="note" style={{ marginBottom: 10 }}>
+            {BACKUP_REASON[state.backup]}, so these are from Wikidata, which rarely has artwork. You can look a game up on RAWG later.{" "}
+            {state.backup !== "unreachable" && (
+              <Link to="/settings" onClick={onLeave}>
+                {state.backup === "no-key" ? "Add a key" : "Check the key"}
+              </Link>
+            )}
+          </p>
+        )}
         {state.kind === "done" &&
           (state.results.length ? (
             <div className="group">
               {state.results.map((m) => (
-                <button key={m.rawg_id} type="button" className="row" onClick={() => onPick(m)}>
+                <button key={matchKey(m)} type="button" className="row" onClick={() => onPick(m)}>
                   <span className="row__main">
                     <span className="title" style={{ display: "block", fontSize: 15 }}>
                       {m.title}

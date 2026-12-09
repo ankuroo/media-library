@@ -5,7 +5,7 @@ import { useContents, useItem, useQueue, useReflections } from "../app/hooks";
 import type { Item, Ownership } from "../data/types";
 import { effectiveStatus, isCollection, percentRead } from "../domain/collections";
 import { shortDate } from "../domain/dates";
-import { drop, finish, markUnread, setPagesRead, startReading } from "../domain/transitions";
+import { drop, finish, markUnread, setStarted, setPagesRead, startReading } from "../domain/transitions";
 import { bookPath } from "../ui/BookRow";
 import { Cover } from "../ui/Cover";
 import { Icon } from "../ui/Icon";
@@ -18,6 +18,7 @@ import { LookSheet } from "../ui/LookSheet";
 import { Rating } from "../ui/Rating";
 import { ReflectionSheet, type ReflectionResult } from "../ui/ReflectionSheet";
 import { Sheet } from "../ui/Sheet";
+import { StartedField } from "../ui/StartedField";
 import { useToast } from "../ui/toast";
 import { BackButton, TopBar } from "../ui/TopBar";
 import { CollectionScreen } from "./CollectionScreen";
@@ -162,7 +163,7 @@ export function BookDetailScreen() {
   };
   const onReflect = (kind: "finished" | "dropped") => async (r: ReflectionResult) => {
     const before = item;
-    await save((i) => (kind === "finished" ? finish(i, r.date, r.rating) : drop(i, r.rating)));
+    await save((i) => setStarted(kind === "finished" ? finish(i, r.date, r.rating) : drop(i, r.rating), r.started));
     // Editing keeps the latest reflection; a new finish or drop adds one, so earlier ones stay.
     if (r.reflection) await saveReflection(item.id, r.reflection, before.status === kind ? reflection : undefined, kind);
     if (before.status !== kind) await removeFromQueue(item.id);
@@ -289,6 +290,7 @@ export function BookDetailScreen() {
         </div>
       )}
 
+      {status === "in_progress" && <StartedField item={item} />}
       {status === "in_progress" && <Progress item={item} />}
 
       {!item.parent_id && !undecided && (
@@ -373,6 +375,16 @@ export function BookDetailScreen() {
             {!item.parent_id && (
               <button type="button" className="row" onClick={() => setPanel("find")}>
                 <span className="row__main title">Look up in the catalogue</span>
+              </button>
+            )}
+            {status === "unread" && !undecided && (
+              <button type="button" className="row" onClick={() => setPanel("finish")}>
+                <span className="row__main">
+                  <span className="title" style={{ display: "block" }}>
+                    Mark as finished
+                  </span>
+                  <span className="note">Read it before? Set when you started and finished.</span>
+                </span>
               </button>
             )}
             {(status === "in_progress" || status === "unread") && !undecided && (

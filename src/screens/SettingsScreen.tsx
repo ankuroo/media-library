@@ -10,6 +10,7 @@ import { shortDate } from "../domain/dates";
 import { useAppearance } from "../theme/useAppearance";
 import { Icon } from "../ui/Icon";
 import { Segmented } from "../ui/Segmented";
+import { RawgCredit } from "../ui/RawgCredit";
 import { Sheet } from "../ui/Sheet";
 import { useToast } from "../ui/toast";
 import { TopBar } from "../ui/TopBar";
@@ -46,7 +47,7 @@ function RawgKeySheet({ current, onClose }: { current?: string; onClose: () => v
         <a href="https://rawg.io/apidocs" target="_blank" rel="noreferrer">
           rawg.io/apidocs
         </a>{" "}
-        and paste it here. It stays on this device and is never put in a backup. The free tier allows 20,000 lookups a month.
+        and paste it here. It stays on this device and is never put in a backup. The free tier allows 20,000 lookups a month. Without a key, or when RAWG is down, search uses Wikidata, which needs no key but rarely has artwork.
       </p>
       <form
         onSubmit={(e) => {
@@ -226,7 +227,7 @@ export function SettingsScreen() {
             <span className="title" style={{ display: "block" }}>
               Game data (RAWG)
             </span>
-            <span className="meta">{settings?.rawg_key ? `Key saved / free tier / ${masked(settings.rawg_key)}` : "No key / needed for game search"}</span>
+            <span className="meta">{settings?.rawg_key ? `Key saved / free tier / ${masked(settings.rawg_key)}` : "No key / searching Wikidata instead"}</span>
           </span>
           <span className="row__chev">
             <Icon name="chev" size={18} />
@@ -245,12 +246,9 @@ export function SettingsScreen() {
           </span>
         </button>
       </div>
-      <p className="meta" style={{ marginTop: 8 }}>
-        Game data from{" "}
-        <a href="https://rawg.io" target="_blank" rel="noreferrer">
-          RAWG
-        </a>
-      </p>
+      <div style={{ marginTop: 8 }}>
+        <RawgCredit />
+      </div>
 
       <p className="label section-label">Storage</p>
       <div className="group">

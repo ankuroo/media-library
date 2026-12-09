@@ -92,18 +92,23 @@ export function keepDeviceOnly(imported: Item, here: Item | undefined): Item {
   return { ...imported, details: { ...imported.details, hero } };
 }
 
-/** RAWG genre and tag names to the app's starting game genres. Tags win for the two that RAWG only has as tags. */
+/**
+ * RAWG or Wikidata genre and tag names to the app's starting game genres. Tags win for the two
+ * that RAWG only has as tags; Wikidata has them as genres ("roguelike", "survival horror game").
+ */
 export function gameGenreFrom(genres: string[], tags: string[] = []): string | undefined {
   const t = tags.map((s) => s.toLowerCase());
   if (t.some((s) => s.includes("roguelike") || s.includes("roguelite"))) return "Roguelike";
   if (t.some((s) => s === "horror" || s === "survival horror")) return "Horror";
   const map: [RegExp, string][] = [
-    [/platformer/i, "Platformer"],
+    [/rogue(like|lite)/i, "Roguelike"],
+    [/horror/i, "Horror"],
+    [/platform(er| game)/i, "Platformer"],
     [/role.?playing|rpg/i, "RPG"],
     [/shooter/i, "Shooter"],
     [/strategy/i, "Strategy"],
     [/puzzle/i, "Puzzle"],
-    [/simulation/i, "Simulation"],
+    [/simulation|\bsim\b|sandbox/i, "Simulation"],
     [/racing|sports/i, "Sports and Racing"],
     [/casual|family/i, "Cosy"],
     [/adventure/i, "Adventure"],

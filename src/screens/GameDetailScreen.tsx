@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { addToQueue, deleteWithUndo, removeFromQueue, saveReflection, updateItem } from "../app/actions";
-import { readGameArt, setOwnImage, useArtUpgrade } from "../app/games";
+import { chooseGeneratedPalette, chooseOwnPalette, paletteFromFile, readGameArt, setOwnImage, useArtUpgrade } from "../app/games";
 import { useQueue, useReflections } from "../app/hooks";
 import { useGameTheme } from "../app/useGameTheme";
 import type { HeroMode, Item, Ownership, Platform, Store } from "../data/types";
@@ -9,7 +9,7 @@ import { shortDate } from "../domain/dates";
 import { withGeneratedPalette } from "../domain/gameMatch";
 import { addHours, formatHours, heroOf, STORE_LABEL, PLATFORM_LABEL, words } from "../domain/games";
 import { generatedPalette } from "../domain/palette";
-import { drop, finish, markUnread, startReading } from "../domain/transitions";
+import { drop, finish, markUnread, setStarted, startReading } from "../domain/transitions";
 import { Cover } from "../ui/Cover";
 import { EarlierReflections } from "../ui/EarlierReflections";
 import { FindGameSheet } from "../ui/FindGameSheet";
@@ -22,6 +22,7 @@ import { RawgCredit } from "../ui/RawgCredit";
 import { ReflectionSheet, type ReflectionResult } from "../ui/ReflectionSheet";
 import { Segmented } from "../ui/Segmented";
 import { Sheet } from "../ui/Sheet";
+import { StartedField } from "../ui/StartedField";
 import { useToast } from "../ui/toast";
 import { BackButton, TopBar } from "../ui/TopBar";
 import { NoteField, sourceText } from "./BookDetailScreen";
@@ -76,54 +77,109 @@ function Swatches({ item }: { item: Item }) {
   );
 }
 
+/** Where the palette came from, in a few words. */
+function paletteOrigin(item: Item): string {
+  const p = item.details.palette;
+  if (!p || p.generated) return "Generated from genre, tone and title";
+  if (p.source_image_id === "own") return "From your own image";
+  if (p.source_image_id === "file") return "From an image you chose";
+  return "Base and three accents from the artwork";
+}
+
 /** Pick the image the colours come from, and tune the Converted look. */
 function PaletteSheet({ item, onClose }: { item: Item; onClose: () => void }) {
   const toast = useToast();
   const hero = heroOf(item);
   const [busy, setBusy] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
   const p = item.details.palette;
   const sources = [item.details.image_url, ...(item.details.screenshots ?? [])].filter((s): s is string => !!s);
+  const fromArt = p && !p.generated && p.source_image_id?.startsWith("https://") ? p.source_image_id : undefined;
   const online = navigator.onLine;
-  const run = async (opts: Parameters<typeof readGameArt>[1], done: string) => {
+  const work = async (job: Promise<boolean>, done: string) => {
     setBusy(true);
-    const ok = await readGameArt(item.id, opts);
+    const ok = await job;
     setBusy(false);
     toast(ok ? done : "Could not read that image. The colours stay as they were.");
+  };
+  const run = (opts: Parameters<typeof readGameArt>[1], done: string) => work(readGameArt(item.id, opts), done);
+  const onFile = (file: File | undefined) => {
+    if (fileRef.current) fileRef.current.value = "";
+    if (file) void work(paletteFromFile(item.id, file), "Colours taken from your image.");
   };
   return (
     <Sheet label="Palette" onClose={onClose}>
       <h2 className="h2">Palette</h2>
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 12 }}>
         <Swatches item={item} />
-        <span className="meta">{p?.generated || !p ? "Generated from genre, tone and title" : "Base and three accents from the artwork"}</span>
+        <span className="meta">{paletteOrigin(item)}</span>
       </div>
 
-      {sources.length > 0 ? (
-        <>
-          <p className="label section-label">Take the colours from</p>
-          {!online && <p className="note">Needs a connection to read another image.</p>}
-          <div className="source-grid">
-            {sources.map((s, i) => (
-              <button
-                key={s}
-                type="button"
-                className="source"
-                aria-pressed={p?.source_image_id === s}
-                aria-label={i === 0 ? "Main image" : `Screenshot ${i}`}
-                disabled={busy || !online}
-                onClick={() => void run({ source: s }, "Colours updated.")}
-              >
-                <img src={s} alt="" crossOrigin="anonymous" loading="lazy" />
-                <span className="meta">{i === 0 ? "Main" : `Shot ${i}`}</span>
-              </button>
-            ))}
-          </div>
-          {p?.source_image_id && p.source_image_id !== item.details.image_url && (
-            <button type="button" className="link" style={{ marginTop: 10 }} disabled={busy || !online} onClick={() => void run({ source: item.details.image_url }, "Back to the main image.")}>
-              Reset to the main image
+      <p className="label section-label">Take the colours from</p>
+      {sources.length > 0 && !online && <p className="note">Needs a connection to read the artwork.</p>}
+      {(sources.length > 0 || hero.own_palette) && (
+        <div className="source-grid">
+          {sources.map((s, i) => (
+            <button
+              key={s}
+              type="button"
+              className="source"
+              aria-pressed={fromArt === s}
+              aria-label={i === 0 ? "Main image" : `Screenshot ${i}`}
+              disabled={busy || !online}
+              onClick={() => void run({ source: s }, "Colours updated.")}
+            >
+              <img src={s} alt="" crossOrigin="anonymous" loading="lazy" />
+              <span className="meta">{i === 0 ? "Main" : `Shot ${i}`}</span>
+            </button>
+          ))}
+          {hero.own_palette && hero.own_svg && (
+            <button
+              type="button"
+              className="source"
+              aria-pressed={p?.source_image_id === "own"}
+              aria-label="Your own image"
+              disabled={busy}
+              onClick={() => void chooseOwnPalette(item.id).then((ok) => toast(ok ? "Colours from your own image." : "Could not use your image."))}
+            >
+              <img src={svgSrc(hero.own_svg)} alt="" />
+              <span className="meta">Yours</span>
             </button>
           )}
+        </div>
+      )}
+      {sources.length === 0 && (
+        <p className="note">No artwork yet. Look the game up to take colours from its art, or choose an image.</p>
+      )}
+      <div className="group" style={{ marginTop: 12 }}>
+        {fromArt && (
+          <button type="button" className="row" disabled={busy || !online} onClick={() => void run({ source: fromArt, fresh: true }, "Colours read again.")}>
+            <span className="row__main">
+              <span className="title" style={{ display: "block" }}>
+                Recalculate colours
+              </span>
+              <span className="note">Reads the selected artwork again.</span>
+            </span>
+          </button>
+        )}
+        <button type="button" className="row" disabled={busy} onClick={() => fileRef.current?.click()}>
+          <span className="row__main">
+            <span className="title" style={{ display: "block" }}>
+              Choose an image
+            </span>
+            <span className="note">A photo of the box or a screenshot. Only its colours are kept.</span>
+          </span>
+        </button>
+        {p && !p.generated && (
+          <button type="button" className="row" disabled={busy} onClick={() => void chooseGeneratedPalette(item.id).then(() => toast("Generated colours."))}>
+            <span className="row__main title">Use generated colours</span>
+          </button>
+        )}
+      </div>
+      <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => onFile(e.target.files?.[0])} />
 
+      {sources.length > 0 && (
+        <>
           <p className="label section-label">Converted look</p>
           <div className="row" style={{ padding: "6px 0" }}>
             <span className="row__main title">Colours</span>
@@ -151,13 +207,9 @@ function PaletteSheet({ item, onClose }: { item: Item; onClose: () => void }) {
               ]}
             />
           </div>
-          {busy && <p className="meta">Reading the artwork…</p>}
         </>
-      ) : (
-        <p className="note" style={{ marginTop: 12 }}>
-          No artwork yet. {item.details.rawg_id ? "" : "Find the game on RAWG to take colours from its art."}
-        </p>
       )}
+      {busy && <p className="meta">Reading the image…</p>}
       <button type="button" className="btn btn--block" style={{ marginTop: 20 }} onClick={onClose}>
         Done
       </button>
@@ -305,7 +357,8 @@ export function GameDetailScreen({ item }: { item: Item }) {
     setConverting(true);
     const ok = await setOwnImage(item.id, file);
     setConverting(false);
-    toast(ok ? "Your image is converted. It stays on this device." : "That image could not be read.");
+    if (!ok) return toast("That image could not be read.");
+    toast("Your image is converted. It stays on this device.", [{ label: "Use its colours", run: () => void chooseOwnPalette(item.id) }]);
   };
 
   const onStart = async () => {
@@ -324,7 +377,7 @@ export function GameDetailScreen({ item }: { item: Item }) {
   };
   const onReflect = (kind: "finished" | "dropped") => async (r: ReflectionResult) => {
     const before = item;
-    await save((i) => (kind === "finished" ? finish(i, r.date, r.rating) : drop(i, r.rating)));
+    await save((i) => setStarted(kind === "finished" ? finish(i, r.date, r.rating) : drop(i, r.rating), r.started));
     if (r.reflection) await saveReflection(item.id, r.reflection, before.status === kind ? reflection : undefined, kind);
     if (before.status !== kind) await removeFromQueue(item.id);
     close();
@@ -489,6 +542,8 @@ export function GameDetailScreen({ item }: { item: Item }) {
         </div>
       )}
 
+      {status === "in_progress" && <StartedField item={item} />}
+
       {!undecided && (
         <>
           <p className="label section-label">Ownership</p>
@@ -561,9 +616,11 @@ export function GameDetailScreen({ item }: { item: Item }) {
         </p>
       )}
 
-      <div style={{ marginTop: 18 }}>
-        <RawgCredit />
-      </div>
+      {(d.rawg_id !== undefined || d.wikidata_id) && (
+        <div style={{ marginTop: 18 }}>
+          <RawgCredit rawg={d.rawg_id !== undefined} wikidata={!!d.wikidata_id} />
+        </div>
+      )}
 
       <div className="actionbar">{actions}</div>
 
@@ -584,8 +641,18 @@ export function GameDetailScreen({ item }: { item: Item }) {
               <span className="row__main title">Genre and tone</span>
             </button>
             <button type="button" className="row" onClick={() => setPanel("find")}>
-              <span className="row__main title">Look up on RAWG</span>
+              <span className="row__main title">Look up game details</span>
             </button>
+            {status === "unread" && !undecided && (
+              <button type="button" className="row" onClick={() => setPanel("finish")}>
+                <span className="row__main">
+                  <span className="title" style={{ display: "block" }}>
+                    Mark as finished
+                  </span>
+                  <span className="note">Played it before? Set when you started and finished.</span>
+                </span>
+              </button>
+            )}
             {(status === "in_progress" || status === "unread") && !undecided && (
               <button type="button" className="row" onClick={() => setPanel("drop")}>
                 <span className="row__main title">Mark as dropped</span>

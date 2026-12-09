@@ -41,21 +41,4 @@ export function monthCount(readDates: Set<string>, m: Month, now = today()): { r
   return { read, of };
 }
 
-function shift(date: string, days: number): string {
-  const [y, mo, d] = date.split("-").map(Number);
-  return today(new Date(y, mo - 1, d + days));
-}
 
-/**
- * Consecutive days read, ending today, or yesterday when today has no reading yet (so the
- * number does not vanish in the morning). Shown only at 2 or more; nothing is said when it ends.
- */
-export function streak(readDates: Set<string>, now = today()): number {
-  let day = readDates.has(now) ? now : shift(now, -1);
-  let n = 0;
-  while (readDates.has(day)) {
-    n++;
-    day = shift(day, -1);
-  }
-  return n;
-}

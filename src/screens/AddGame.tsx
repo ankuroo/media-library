@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { readGameArt, rawg } from "../app/games";
+import { gameMatchDetails, readGameArt } from "../app/games";
 import { useAllItems } from "../app/hooks";
 import { repo } from "../data";
 import type { Item, Platform, Store } from "../data/types";
@@ -8,7 +8,7 @@ import { blankGame, findGameDuplicate, gameMatchToItem, withGeneratedPalette } f
 import { GAME_GENRES } from "../domain/games";
 import { newId } from "../domain/ids";
 import { DESTINATIONS, type Destination } from "../domain/newItem";
-import type { GameMatch } from "../metadata/rawg";
+import type { GameMatch } from "../metadata/games";
 import { bookPath } from "../ui/BookRow";
 import { GameSearch, gameMeta } from "../ui/GameSearch";
 import { OWNERSHIP_LABEL } from "../ui/ItemPills";
@@ -28,7 +28,7 @@ function Destinations({ value, onChange }: { value: Destination; onChange: (d: D
   );
 }
 
-/** Add a game: RAWG search, quick capture or manual entry. No barcode scanning for games. */
+/** Add a game: search (RAWG, or Wikidata as the backup), quick capture or manual entry. No barcode scanning for games. */
 export function AddGame({ initialMode = "search", initialDestination, onClose }: { initialMode?: GameAddMode; initialDestination?: Destination; onClose: () => void }) {
   const items = useAllItems();
   const toast = useToast();
@@ -55,7 +55,7 @@ export function AddGame({ initialMode = "search", initialDestination, onClose }:
   const pick = async (m: GameMatch) => {
     setPicked(m);
     setLoading(true);
-    const full = await rawg.details(m).catch(() => m);
+    const full = await gameMatchDetails(m);
     setPicked((cur) => (cur === m ? full : cur));
     setLoading(false);
   };
@@ -84,7 +84,7 @@ export function AddGame({ initialMode = "search", initialDestination, onClose }:
       ownership: dest,
       notes: note.trim() || undefined,
       genre: mode === "manual" ? genre : undefined,
-      // A title alone is saved at once, offline too, and matched to RAWG later.
+      // A title alone is saved at once, offline too, and matched later.
       match_status: mode === "quick" ? "unverified" : "matched",
       source: mode,
       details: {
@@ -98,7 +98,7 @@ export function AddGame({ initialMode = "search", initialDestination, onClose }:
     done(item);
   };
 
-  const dupTyped = items && mode !== "search" ? findGameDuplicate(items, { rawg_id: -1, title }) : undefined;
+  const dupTyped = items && mode !== "search" ? findGameDuplicate(items, { title }) : undefined;
   const dupMatch = items && picked ? findGameDuplicate(items, picked) : undefined;
   const already = (dup: Item) => (
     <div className="notice" role="status" style={{ borderColor: "var(--hairline)" }}>
@@ -214,7 +214,7 @@ export function AddGame({ initialMode = "search", initialDestination, onClose }:
           </button>
           {mode === "quick" && (
             <p className="meta" style={{ textAlign: "center", marginTop: 4 }}>
-              Works offline / find it on RAWG later
+              Works offline / look it up later
             </p>
           )}
         </form>

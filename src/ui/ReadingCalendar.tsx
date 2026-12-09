@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { Item, ReadingDay } from "../data/types";
-import { addMonths, dateOf, monthCount, monthGrid, monthKey, monthLabel, monthOf, streak, WEEKDAYS, type Month } from "../domain/calendar";
+import { addMonths, dateOf, monthCount, monthGrid, monthKey, monthLabel, monthOf, WEEKDAYS, type Month } from "../domain/calendar";
 import { today } from "../domain/dates";
 import { BookRow } from "./BookRow";
 import { Icon } from "./Icon";
@@ -21,7 +21,6 @@ export function ReadingCalendar({ days, items }: { days: ReadingDay[]; items: It
   const byDate = useMemo(() => new Map(days.map((d) => [d.date, d])), [days]);
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
   const count = monthCount(readDates, month, now);
-  const run = streak(readDates, now);
   const isCurrent = monthKey(month) === monthKey(current);
 
   const openDay = open ? byDate.get(open) : undefined;
@@ -31,7 +30,6 @@ export function ReadingCalendar({ days, items }: { days: ReadingDay[]; items: It
     <section aria-label="Reading calendar" style={{ marginTop: 22 }}>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, marginBottom: 10 }}>
         <p className="label">Reading calendar</p>
-        {isCurrent && run >= 2 && <span className="meta">Streak {run}</span>}
       </div>
       <div className="card">
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
