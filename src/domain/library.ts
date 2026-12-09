@@ -1,8 +1,8 @@
 // Pure view logic for the Library screen.
 import { PLATFORMS, type Item, type MediaType, type Ownership, type Platform, type ReadStatus, type Reflection } from "../data/types";
-import { contentsByParent, effectiveStatus } from "./collections";
+import { collectionTally, contentsByParent, effectiveStatus, percentRead } from "./collections";
 import { daysBetween } from "./dates";
-import { platformsOf, words } from "./games";
+import { platformsOf, statusLabel, words } from "./games";
 
 /** The Library shows one type at a time; Books and Games switch under the title. */
 export type LibraryType = Extract<MediaType, "book" | "game">;
@@ -198,4 +198,32 @@ export function searchItems(items: Item[], query: string): Item[] {
       return words.every((w) => hay.includes(w));
     })
     .sort((a, b) => a.title.localeCompare(b.title));
+}
+
+/** How many of each type the Library holds, for the Books and Games switch. Same rule as the list: no Inbox, no passed, no contents. */
+export function typeTotals(items: Item[]): Record<LibraryType, number> {
+  return { book: libraryEntries(items, false, "book").length, game: libraryEntries(items, false, "game").length };
+}
+
+/** The Grid shows the same entries as the List, in the same order, without headings (what you are reading comes first). */
+export function gridEntries(view: Pick<LibraryView, "readingNow" | "sections">): Entry[] {
+  return [...(view.readingNow ? [view.readingNow] : []), ...view.sections.flatMap((s) => s.entries)];
+}
+
+/** The one label under a grid cover. Always words, so colour is never the only signal. */
+export function gridLabel(e: Entry): { text: string; tone: ReadStatus | Ownership } {
+  const { item, status, contents } = e;
+  if (item.ownership === "passed") return { text: "Passed", tone: "passed" };
+  if (item.track_mode === "each_story" && (contents.length > 0 || item.contents_count)) {
+    const t = collectionTally(contents, item.contents_count);
+    return { text: `${t.read} of ${t.approx ? "about " : ""}${t.total}`, tone: status === "finished" ? "finished" : "in_progress" };
+  }
+  if (item.ownership === "wishlist" && status === "unread") return { text: "Wishlist", tone: "wishlist" };
+  return { text: statusLabel(item.type, status), tone: status };
+}
+
+/** The thin bar on a grid cover: how far through a book in progress is, when that is known. Games show none. */
+export function coverProgress(e: Entry): number | undefined {
+  if (e.status !== "in_progress" || e.item.type === "game" || e.item.track_mode === "each_story") return undefined;
+  return percentRead(e.item);
 }

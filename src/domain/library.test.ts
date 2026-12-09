@@ -4,6 +4,10 @@ import type { Item, Platform } from "../data/types";
 import { blankGame } from "./gameMatch";
 import {
   buildLibraryView,
+  coverProgress,
+  gridEntries,
+  gridLabel,
+  typeTotals,
   EMPTY_QUERY,
   libraryFilters,
   paramsFromQuery,
@@ -136,5 +140,45 @@ describe("games in the library", () => {
 
   it("searches across both types", () => {
     expect(searchItems(all, "hades").map((i) => i.type)).toEqual(["game"]);
+  });
+});
+
+describe("Library grid and switch helpers", () => {
+  const titleOf = (e: { item: Item }) => e.item.title;
+
+  it("counts each type for the switch, leaving out the Inbox", () => {
+    const game = { ...blankGame("hades", now.toISOString()), ownership: "owned" as const };
+    const inboxGame = { ...blankGame("celeste", now.toISOString()), ownership: "inbox" as const };
+    expect(typeTotals(items)).toEqual({ book: 12, game: 0 });
+    expect(typeTotals([...items, game, inboxGame])).toEqual({ book: 12, game: 1 });
+  });
+
+  it("puts the grid in list order, reading now first, without headings", () => {
+    const v = buildLibraryView(items, "all", now);
+    const grid = gridEntries(v);
+    expect(grid.length).toBe(12);
+    expect(titleOf(grid[0])).toBe("There Is No Antimemetic Division");
+    expect(grid.map(titleOf)).toEqual([v.readingNow!, ...v.sections.flatMap((s) => s.entries)].map(titleOf));
+  });
+
+  it("labels every grid cover in words", () => {
+    const v = buildLibraryView(items, "all", now);
+    const label = (t: string) => gridLabel(gridEntries(v).find((e) => e.item.title === t)!);
+    expect(label("Dust")).toEqual({ text: "Unread", tone: "unread" });
+    expect(label("Jules Verne collection").text).toMatch(/^\d+ of (about )?\d+$/);
+    const wish = gridEntries(v).find((e) => e.item.ownership === "wishlist" && e.status === "unread")!;
+    expect(gridLabel(wish)).toEqual({ text: "Wishlist", tone: "wishlist" });
+    const playing = { ...blankGame("hades", now.toISOString()), ownership: "owned" as const, status: "in_progress" as const };
+    expect(gridLabel({ item: playing, status: "in_progress", contents: [] }).text).toBe("Playing");
+  });
+
+  it("shows a progress bar for a book in progress only", () => {
+    const v = buildLibraryView(items, "all", now);
+    const reading = v.readingNow!;
+    expect(coverProgress(reading)).toBe(Math.round((reading.item.details.pages_read! / reading.item.details.pages!) * 100));
+    const dust = gridEntries(v).find((e) => e.item.title === "Dust")!;
+    expect(coverProgress(dust)).toBeUndefined();
+    const game = { ...blankGame("hades", now.toISOString()), status: "in_progress" as const };
+    expect(coverProgress({ item: game, status: "in_progress", contents: [] })).toBeUndefined();
   });
 });
