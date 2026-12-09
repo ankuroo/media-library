@@ -40,10 +40,20 @@ A single-user personal media library (books first, then games, then films and TV
 - Game hero image, five options per game: Original, Converted (default), Shapes, Poster, Your own, chosen in the Look sheet (opened from the game page menu, together with the palette). Converted = edge-preserving smooth, about 5 to 7 flat colours, speckle removed, regions traced as simplified polygons, stored as a small SVG. Shapes (about 300 rectangles) and Poster (about 50 mixed shapes) are drawn on first choice and stored. The hero runs to the top of the screen and fades into the page; game covers in rows show the hero art. Book covers stay generated.
 - Check at build time: RAWG image terms (whether Original may be shown and cached), whether pixels can be read on the device or a Cloudflare function is needed, and tune the Converted look on real artwork.
 
-## Library layout (spec 2.6 to 2.8)
+## Library layout (spec 2.6 to 2.9)
 - The Library header is kept short: the Books/Games switch carries the counts, search is a button beside the title, the Inbox card is one slim row.
 - List or Grid, chosen with buttons beside the title and remembered separately for Books and Games. No Settings row for it. Grid is three covers across with a title and a status label under each (never colour alone), a thin progress bar on anything in progress and a tally on collections. The Reading now card appears in List only.
 - The reading calendar has no streak.
+- With films and TV the switch has four segments: Books, Games, Films, TV, each with its count.
+
+## Films and TV (spec 2.9, phase 3c, after games)
+- Same data layer. Labels: films Unwatched and Watched; shows Unwatched, Watching, Caught up and Watched. Ownership means you hold a copy; streaming is never ownership. Subscriptions are not tracked.
+- Source: TMDB, key pasted once in Settings and kept on the device, like RAWG. TMDB's credit and the not-endorsed line are shown on the Add sheet and every film and show page. Film and TV are searched separately. A Wikidata backup only if getting a key proves difficult.
+- Film and show pages are themed from TMDB art exactly as game pages are: same palette rules, the five hero looks, the Look sheet and the generated fallback. Rows and the grid show hero art cropped to a poster shape.
+- Details: tmdb id, year, runtime, seasons and episode counts, `watch_on` (Netflix, Prime Video, Disney+, Apple TV+, Plex, disc, cinema). The finished date is the date watched. A read-only "streaming in your country" line (TMDB watch providers, credited to JustWatch) is shown online and never stored.
+- A show is a container like a collection: seasons and episodes are its contents, progress is derived and never stored. Episodes are fetched when a season is first opened and kept on the device. Specials hidden by default. Up next is the first unwatched aired episode, with one tap to mark it. Hold an episode to mark everything up to it. Mark season watched. Caught up means every aired episode watched while the show runs; Watched only when it has ended and all are watched.
+- Film and TV Library filters: Unwatched, Watched, Watch on; Watching, Up next, Unwatched, Watch on. Films suit a grid, TV a list.
+- Check at build time: TMDB's terms for caching and for images (including palette and shape extraction), whether its image host allows reading pixels in the browser, and rate limits for long shows.
 
 ## Working agreements
 - Work phase by phase from `docs/PHASE-1.md`. Small commits with clear messages. Run the app and check it in a browser before saying a task is done.
