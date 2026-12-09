@@ -150,6 +150,9 @@ Asked for after RAWG sign-up kept failing. IGDB stays for later (it needs a Clou
   - The game's cover in rows follows the chosen look.
   - The hero choices are now wrapping chips, since five don't fit in one segmented row.
   - Drawn in Chromium here in 1 to 2.5 s. Not yet timed on the Pixel.
+- **Auto-match and game answers (approved 9 December 2026).**
+  - Quick-added games are matched by themselves when the app opens and when the connection comes back, the same way pending book scans resolve. A game is filled in only when exactly one result has the title as typed (ignoring case, punctuation and a leading "The"), and no other game in the library is already that match. Anything unclear keeps "Needs details" for you to pick, and isn't searched again until the app restarts. A toast says "Details found". Your notes, platforms and ownership stay.
+  - Games have their own reflection answers. What worked: Gameplay, Story, World, Art, Music, Challenge. What didn't: Gameplay, Story, Pacing, Difficulty, Length, Ending. A saved answer that isn't on the current list still shows when you edit.
 - Checked in a browser with Wikidata answers recorded live, because Wikimedia rate-limits this build machine's headless browser.
 
 ## Done when

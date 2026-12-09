@@ -637,7 +637,7 @@ export function GameDetailScreen({ item }: { item: Item }) {
         )}
       </div>
 
-      {reflections && <EarlierReflections reflections={reflections} />}
+      {reflections && <EarlierReflections reflections={reflections} type="game" />}
 
       {(d.description || facts.length > 0) && (
         <details className="about">
