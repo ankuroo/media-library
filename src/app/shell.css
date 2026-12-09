@@ -309,3 +309,8 @@ body::after {
   background: var(--surface);
   font: 500 13px/1.4 var(--serif);
 }
+
+/* Update prompt sits above ordinary toasts */
+.toast.update {
+  bottom: calc(160px + env(safe-area-inset-bottom, 0px));
+}

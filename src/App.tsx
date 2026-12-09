@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import { Layout } from "./app/Layout";
+import { UpdatePrompt } from "./app/UpdatePrompt";
 import { BookDetailScreen } from "./screens/BookDetailScreen";
 import { InboxScreen } from "./screens/InboxScreen";
 import { LibraryScreen } from "./screens/LibraryScreen";
@@ -23,6 +24,7 @@ export default function App() {
     <BrowserRouter>
       <ToastProvider>
         <ScrollToTop />
+        <UpdatePrompt />
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<LibraryScreen />} />
