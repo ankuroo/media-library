@@ -487,3 +487,25 @@ p {
     transition: none !important;
   }
 }
+
+.cover__title {
+  position: absolute;
+  left: 8%;
+  right: 10%;
+  top: 7%;
+  font-family: var(--serif);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--cover-ink);
+  overflow-wrap: anywhere;
+}
+.cover__author {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 5%;
+  font: 700 6px/1.2 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cover-ink);
+}
