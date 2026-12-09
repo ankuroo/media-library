@@ -564,3 +564,55 @@ body::after {
   overflow: hidden;
   font: 600 13px/1.25 var(--serif);
 }
+
+/* Look sheet: the five hero options as thumbnails. The current one is outlined and its name bold. */
+.look-heroes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.look-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  text-align: left;
+}
+.look-hero__img {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1.3;
+  overflow: hidden;
+  border: var(--hair-w) solid var(--hairline);
+  border-radius: 10px;
+  background: var(--track);
+  color: var(--muted);
+}
+.look-hero__img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.look-hero[aria-checked="true"] .look-hero__img {
+  /* Ink, not the outline token, so the ring shows on dark themes too. */
+  border: var(--outline-w) solid var(--ink);
+  box-shadow: 0 3px 0 var(--edge);
+}
+.look-hero__name {
+  font: 500 9.5px/1.2 var(--mono);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.look-hero[aria-checked="true"] .look-hero__name {
+  font-weight: 800;
+  color: var(--ink);
+}
+.look-hero:disabled {
+  opacity: 0.45;
+}
