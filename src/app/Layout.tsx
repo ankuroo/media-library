@@ -21,7 +21,7 @@ export function Layout() {
         <Outlet />
       </div>
       {showNav && <NavBar onAdd={() => openAdd()} />}
-      {add && <AddSheet initialDestination={add.destination} onClose={closeAdd} />}
+      {add && <AddSheet initialDestination={add.destination} initialMode={add.mode} prefill={add.prefill} onClose={closeAdd} />}
     </AddSheetContext.Provider>
   );
 }

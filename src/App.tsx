@@ -9,6 +9,7 @@ import { QueueScreen } from "./screens/QueueScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
 import { TasteScreen } from "./screens/TasteScreen";
 import { Placeholder } from "./screens/Placeholder";
+import { ShareScreen } from "./screens/ShareScreen";
 import { ToastProvider } from "./ui/toast";
 
 function ScrollToTop() {
@@ -33,6 +34,7 @@ export default function App() {
             <Route path="settings" element={<SettingsScreen />} />
             <Route path="inbox" element={<InboxScreen />} />
             <Route path="book/:id" element={<BookDetailScreen />} />
+            <Route path="share" element={<ShareScreen />} />
             <Route path="*" element={<Placeholder title="Not found" back />} />
           </Route>
         </Routes>

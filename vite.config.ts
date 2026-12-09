@@ -24,6 +24,12 @@ export default defineConfig({
         orientation: "portrait",
         background_color: "#F5F2EE",
         theme_color: "#F5F2EE",
+        // Appears in the Android share sheet once installed; a share opens Quick capture.
+        share_target: {
+          action: "/share",
+          method: "GET",
+          params: { title: "title", text: "text", url: "url" },
+        },
         icons: [
           { src: "icon-192.png", sizes: "192x192", type: "image/png" },
           { src: "icon-512.png", sizes: "512x512", type: "image/png" },

@@ -22,6 +22,7 @@ export type AddMode = "scan" | "search" | "quick" | "manual";
 
 export interface AddPrefill {
   title?: string;
+  creator?: string;
   note?: string;
   url?: string;
   source?: string;
@@ -120,7 +121,7 @@ export function AddSheet({ initialDestination = "inbox", initialMode, prefill, o
 
   // Quick capture
   const [title, setTitle] = useState(prefill?.title ?? "");
-  const [creator, setCreator] = useState("");
+  const [creator, setCreator] = useState(prefill?.creator ?? "");
   const [heard, setHeard] = useState<string | undefined>(prefill?.source);
   const [by, setBy] = useState("");
   const [note, setNote] = useState([prefill?.note, prefill?.url].filter(Boolean).join(" "));
