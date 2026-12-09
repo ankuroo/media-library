@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import { Layout } from "./app/Layout";
+import { BookDetailScreen } from "./screens/BookDetailScreen";
 import { LibraryScreen } from "./screens/LibraryScreen";
 import { Placeholder } from "./screens/Placeholder";
 import { ToastProvider } from "./ui/toast";
@@ -25,7 +26,7 @@ export default function App() {
             <Route path="taste" element={<Placeholder title="Taste" />} />
             <Route path="settings" element={<Placeholder title="Settings" />} />
             <Route path="inbox" element={<Placeholder title="Inbox" back />} />
-            <Route path="book/:id" element={<Placeholder title="Book" back />} />
+            <Route path="book/:id" element={<BookDetailScreen />} />
             <Route path="*" element={<Placeholder title="Not found" back />} />
           </Route>
         </Routes>
