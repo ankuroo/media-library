@@ -1,0 +1,93 @@
+/*
+ * Design tokens. Light, Dark (slate) and Dark (true black) are three sets of
+ * values for the same variables. <html data-mode="light|dark" data-dark="slate|oled">
+ * is set by theme.ts from the user's Theme and Dark style settings.
+ */
+:root {
+  /* Pastels: identical in every theme. Text on a pastel is always --on-pastel. */
+  --peach: #ebc39b;
+  --blue: #9ab3d1;
+  --green: #a9c8a4;
+  --lavender: #cbbbd9;
+  --coral: #d68989;
+  --on-pastel: #2b2b2b;
+  --cover-ink: #2b2b2b;
+
+  /* Meaning by colour (always paired with a label) */
+  --c-wishlist: var(--lavender);
+  --c-owned: var(--blue);
+  --c-reading: var(--peach);
+  --c-finished: var(--green);
+  --c-dropped: var(--coral);
+  --c-primary: var(--peach);
+
+  /* Type */
+  --serif: "Lora", Georgia, "Times New Roman", serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+
+  /* Shape */
+  --r-card: 22px;
+  --r-button: 16px;
+  --r-chip: 13px;
+  --r-cover: 8px;
+  --r-pill: 999px;
+  --outline-w: 2px;
+  --hair-w: 1.5px;
+  --edge-h: 4px;
+
+  /* Spacing on a 4 px grid */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+
+  /* Light (paper) */
+  --canvas: #f5f2ee;
+  --grid-tile: #efeae3;
+  --surface: #fcfbf9;
+  --ink: #2b2b2b;
+  --muted: #77716a;
+  --hairline: #ddd6cb;
+  --outline: #2b2b2b;
+  --edge: #2b2b2b;
+  --track: #e4ddd2;
+  --invert-bg: #2b2b2b;
+  --invert-fg: #f5f2ee;
+  --scrim: rgba(20, 18, 16, 0.45);
+  color-scheme: light;
+}
+
+:root[data-mode="dark"] {
+  /* Dark (slate): cool, outlines stay dark, separation from surface shade */
+  --canvas: #181b20;
+  --grid-tile: #20242b;
+  --surface: #2e2e2e;
+  --ink: #f1f4fa;
+  --muted: #9ba2ae;
+  --hairline: #3c4048;
+  --outline: #151719;
+  --edge: #151719;
+  --track: #3c4048;
+  --invert-bg: #f1f4fa;
+  --invert-fg: #20242b;
+  --scrim: rgba(5, 6, 8, 0.6);
+  color-scheme: dark;
+}
+
+:root[data-mode="dark"][data-dark="oled"] {
+  /* Dark (true black): outlines vanish on black, so separation comes from surface lift */
+  --canvas: #000000;
+  --grid-tile: #0b0b0b;
+  --surface: #141414;
+  --ink: #eef1f6;
+  --muted: #8e95a1;
+  --hairline: #2a2a2a;
+  --outline: #060606;
+  --edge: #000000;
+  --track: #2a2a2a;
+  --invert-bg: #eef1f6;
+  --invert-fg: #0a0a0a;
+  --scrim: rgba(0, 0, 0, 0.7);
+}

@@ -8,6 +8,19 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>Library</title>
+    <script>
+      // Apply the saved theme before first paint to avoid a flash. Mirrors src/theme/theme.ts.
+      (function () {
+        try {
+          var a = JSON.parse(localStorage.getItem("mlc.appearance") || "{}");
+          var t = a.theme === "light" || a.theme === "dark" ? a.theme : "system";
+          var d = a.dark_style === "oled" ? "oled" : "slate";
+          var dark = t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.dataset.mode = dark ? "dark" : "light";
+          document.documentElement.dataset.dark = d;
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
