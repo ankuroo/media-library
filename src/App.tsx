@@ -1,13 +1,16 @@
 import { Segmented } from "./ui/Segmented";
 import { useAppearance } from "./theme/useAppearance";
+import { useLiveQuery } from "dexie-react-hooks";
+import { repo } from "./data";
 
 // Temporary token preview; replaced by the real screens in task 5.
 export default function App() {
   const [a, set] = useAppearance();
+  const items = useLiveQuery(() => repo.listItems(), []);
   return (
     <main style={{ maxWidth: 440, margin: "0 auto", padding: 16 }} className="stack">
       <h1 className="h1">Library</h1>
-      <p className="meta">15 books / 3 unread / 1 wishlist</p>
+      <p className="meta">{items?.filter((i) => !i.parent_id).length ?? 0} books in IndexedDB</p>
       <div className="group">
         <div className="row">
           <span className="row__main title">Theme</span>

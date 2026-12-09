@@ -1,0 +1,146 @@
+import "fake-indexeddb/auto";
+import { beforeEach, describe, expect, it } from "vitest";
+import { DexieRepository } from "./dexieRepository";
+import { buildExampleLibrary, seedIfEmpty } from "./seed";
+import type { Item } from "./types";
+import { ImportError } from "./validate";
+
+let repo: DexieRepository;
+let dbn = 0;
+
+const book = (over: Partial<Item> = {}): Item => ({
+  id: crypto.randomUUID(),
+  type: "book",
+  title: "Wool",
+  creator: "Hugh Howey",
+  ownership: "owned",
+  status: "unread",
+  match_status: "matched",
+  added_at: "2026-12-01T10:00:00.000Z",
+  updated_at: "2026-12-01T10:00:00.000Z",
+  tags: [],
+  details: {},
+  ...over,
+});
+
+beforeEach(() => {
+  repo = new DexieRepository(`test-${++dbn}`);
+});
+
+describe("items", () => {
+  it("saves, reads and lists with filters", async () => {
+    const a = book({ ownership: "wishlist" });
+    const b = book({ status: "in_progress" });
+    await repo.saveItem(a);
+    await repo.saveItem(b);
+    expect((await repo.getItem(a.id))?.title).toBe("Wool");
+    expect(await repo.listItems()).toHaveLength(2);
+    expect((await repo.listItems({ ownership: "wishlist" })).map((i) => i.id)).toEqual([a.id]);
+    expect((await repo.listItems({ status: "in_progress", ownership: "owned" })).map((i) => i.id)).toEqual([b.id]);
+    expect(await repo.listItems({ status: "in_progress", ownership: "wishlist" })).toEqual([]);
+  });
+
+  it("sets updated_at on save", async () => {
+    const a = book();
+    await repo.saveItem(a);
+    const saved = await repo.getItem(a.id);
+    expect(saved!.updated_at > a.updated_at).toBe(true);
+  });
+
+  it("passes container ownership down to its contents", async () => {
+    const box = book({ title: "Verne", ownership: "wishlist", form: "collection", track_mode: "each_story" });
+    await repo.saveItem(box);
+    const story = book({ title: "Around the World", parent_id: box.id, ownership: "owned" });
+    await repo.saveItem(story);
+    expect((await repo.getItem(story.id))!.ownership).toBe("wishlist");
+
+    await repo.saveItem({ ...box, ownership: "owned" });
+    expect((await repo.getItem(story.id))!.ownership).toBe("owned");
+    expect(await repo.listItems({ parent_id: box.id })).toHaveLength(1);
+  });
+
+  it("deleting a container removes contents and their queue entries, reflections and highlights", async () => {
+    const box = book({ form: "collection", track_mode: "each_story" });
+    const story = book({ parent_id: box.id });
+    const other = book();
+    for (const i of [box, story, other]) await repo.saveItem(i);
+    await repo.saveQueue([{ item_id: story.id, position: 0 }, { item_id: other.id, position: 1 }]);
+    await repo.saveReflection({ id: "r1", item_id: story.id, worked: [], didnt: [], created_at: "x" });
+    await repo.saveHighlight({ id: "h1", item_id: box.id, title: "Fav" });
+
+    await repo.deleteItem(box.id);
+    expect((await repo.listItems()).map((i) => i.id)).toEqual([other.id]);
+    expect((await repo.getQueue()).map((q) => q.item_id)).toEqual([other.id]);
+    expect(await repo.listReflections(story.id)).toEqual([]);
+    expect(await repo.listHighlights(box.id)).toEqual([]);
+  });
+});
+
+describe("queue", () => {
+  it("keeps the given order and renumbers positions", async () => {
+    await repo.saveQueue([
+      { item_id: "b", position: 7, reason: "second" },
+      { item_id: "a", position: 2 },
+    ]);
+    expect(await repo.getQueue()).toEqual([
+      { item_id: "b", position: 0, reason: "second" },
+      { item_id: "a", position: 1 },
+    ]);
+  });
+});
+
+describe("settings", () => {
+  it("returns defaults and merges patches", async () => {
+    expect(await repo.getSettings()).toEqual({ theme: "system", dark_style: "slate" });
+    await repo.saveSettings({ last_exported_at: "2026-12-09T00:00:00Z" });
+    await repo.saveSettings({ theme: "dark" });
+    expect(await repo.getSettings()).toEqual({ theme: "dark", dark_style: "slate", last_exported_at: "2026-12-09T00:00:00Z" });
+  });
+});
+
+describe("export and import", () => {
+  it("round-trips the whole library with no data loss", async () => {
+    await repo.importAll(JSON.stringify(buildExampleLibrary(new Date("2026-12-09T12:00:00Z"))));
+    await repo.saveSettings({ last_exported_at: "2026-12-01T00:00:00.000Z" });
+    const first = await repo.exportAll();
+
+    const other = new DexieRepository(`test-${++dbn}`);
+    await other.importAll(first);
+    const second = await other.exportAll();
+
+    const strip = (s: string) => ({ ...JSON.parse(s), exported_at: null });
+    expect(strip(second)).toEqual(strip(first));
+    expect(JSON.parse(first).items.length).toBeGreaterThan(15);
+  });
+
+  it("keeps unknown detail fields through a round-trip", async () => {
+    await repo.saveItem(book({ id: "x", details: { isbn: "9780000000000", custom: { a: 1 } } }));
+    const other = new DexieRepository(`test-${++dbn}`);
+    await other.importAll(await repo.exportAll());
+    expect((await other.getItem("x"))!.details).toEqual({ isbn: "9780000000000", custom: { a: 1 } });
+  });
+
+  it("rejects a bad file and leaves the library untouched", async () => {
+    const a = book();
+    await repo.saveItem(a);
+    await expect(repo.importAll("{nope")).rejects.toBeInstanceOf(ImportError);
+    await expect(repo.importAll(JSON.stringify({ app: "other" }))).rejects.toThrow(/not a Library backup/);
+    const bad = JSON.parse(await repo.exportAll());
+    bad.items[0].status = "reading";
+    await expect(repo.importAll(JSON.stringify(bad))).rejects.toThrow(/unknown status/);
+    const orphan = JSON.parse(await repo.exportAll());
+    orphan.queue = [{ item_id: "missing", position: 0 }];
+    await expect(repo.importAll(JSON.stringify(orphan))).rejects.toThrow(/missing book/);
+    expect((await repo.listItems()).map((i) => i.id)).toEqual([a.id]);
+  });
+});
+
+describe("example seed", () => {
+  it("has 15 top-level example books, all marked", async () => {
+    expect(await seedIfEmpty(repo)).toBe(true);
+    const all = await repo.listItems();
+    expect(all.filter((i) => !i.parent_id)).toHaveLength(15);
+    expect(all.every((i) => i.details.example === true && i.tags.includes("example"))).toBe(true);
+    expect(await seedIfEmpty(repo)).toBe(false);
+  });
+});
