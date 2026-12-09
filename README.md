@@ -15,7 +15,7 @@ Single user. Android-first installable PWA. Starts local-first (data on the devi
 | `docs/DATA-MODEL.md` | Types for the local data layer and the later Supabase schema. |
 | `prototype/index.html` | A clickable single-file prototype of the approved design. Open it in a browser to see intended behaviour. |
 | `prompts/OPENING-PROMPT.md` | The prompt to start the first build session. |
-| `docs/DEPLOY.md` | How the app is deployed to Cloudflare Pages. |
+| `docs/DEPLOY.md` | How the app is deployed to Cloudflare. |
 | `docs/IDEAS.md` | Ideas outside the spec, parked for later. |
 
 
