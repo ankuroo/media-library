@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { useId, type CSSProperties, type ReactNode } from "react";
 import type { GameHero } from "../data/types";
 import { coverSpec, type CoverInput } from "../domain/cover";
 
@@ -15,6 +15,8 @@ interface Props extends CoverInput {
   details?: { hero?: GameHero };
   /** False to always show the generated cover (the genre and tone preview). */
   art?: boolean;
+  /** Fill the width of its cell (the Library grid) instead of a fixed width. */
+  fluid?: boolean;
 }
 
 /** The art a game's cover shows: the hero's look (your own image, Shapes or Poster) when it has one, else Converted. */
@@ -25,23 +27,23 @@ export function gameCoverSvg(type: string | undefined, hero: GameHero | undefine
 }
 
 /** A generated cover, or a game's Converted art. Decorative: the title is always shown as text next to it. */
-export function Cover({ width, labels = false, art = true, type, details, ...book }: Props) {
-  const height = Math.round(width * (H / W));
+export function Cover({ width, labels = false, art = true, fluid = false, type, details, ...book }: Props) {
+  const size: CSSProperties = fluid ? { width: "100%", aspectRatio: `${W} / ${H}` } : { width, height: Math.round(width * (H / W)) };
   const svg = art ? gameCoverSvg(type, details?.hero) : undefined;
-  if (svg) return <ArtCover svg={svg} width={width} height={height} />;
-  return <GeneratedCover width={width} height={height} labels={labels} {...book} />;
+  if (svg) return <ArtCover svg={svg} size={size} />;
+  return <GeneratedCover size={size} width={width} labels={labels} {...book} />;
 }
 
 /** The Converted SVG, cropped to the cover's shape. Shown as an image, never run. */
-function ArtCover({ svg, width, height }: { svg: string; width: number; height: number }) {
+function ArtCover({ svg, size }: { svg: string; size: CSSProperties }) {
   return (
-    <div className="cover cover--art" aria-hidden="true" style={{ width, height }}>
+    <div className="cover cover--art" aria-hidden="true" style={size}>
       <img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`} alt="" decoding="async" />
     </div>
   );
 }
 
-function GeneratedCover({ width, height, labels, ...book }: CoverInput & { width: number; height: number; labels: boolean }) {
+function GeneratedCover({ size, width, labels, ...book }: CoverInput & { size: CSSProperties; width: number; labels: boolean }) {
   const s = coverSpec(book);
   const uid = useId().replace(/:/g, "");
 
@@ -154,7 +156,7 @@ function GeneratedCover({ width, height, labels, ...book }: CoverInput & { width
     <div
       className="cover"
       aria-hidden="true"
-      style={{ width, height, filter: s.detail === "drained" ? "saturate(.4) brightness(.94)" : undefined }}
+      style={{ ...size, filter: s.detail === "drained" ? "saturate(.4) brightness(.94)" : undefined }}
     >
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
         <rect width={W} height={H} fill={s.base} />

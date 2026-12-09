@@ -148,21 +148,64 @@ body::after {
 }
 
 /* Library */
+.page-head--library {
+  margin-bottom: 12px;
+}
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.title-row .h1 {
+  flex: 1;
+  min-width: 0;
+}
+.title-row__tools {
+  display: flex;
+  gap: 6px;
+}
+.btn--tool {
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  box-shadow: none;
+  border-width: var(--hair-w);
+  border-color: var(--hairline);
+  margin-bottom: 0;
+}
+.btn--tool[aria-pressed="true"] {
+  background: var(--c-primary);
+  color: var(--on-pastel);
+  border-color: var(--outline);
+}
+/* The close button beside it does the clearing. */
+.search--plain input::-webkit-search-cancel-button {
+  display: none;
+}
+/* One slim row: how many maybes are waiting, and Review. */
 .inbox-card {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  margin: 6px 0 4px;
-  padding: 10px 14px;
+  min-height: 40px;
+  margin: 10px 0 4px;
+  padding: 6px 14px;
   border: var(--hair-w) dashed var(--muted);
-  border-radius: 18px;
-  text-align: left;
+  border-radius: 14px;
   color: inherit;
   text-decoration: none;
 }
-.inbox-card .btn {
-  margin-bottom: 3px;
+.inbox-card__text {
+  flex: 1;
+  min-width: 0;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.inbox-card .link {
+  color: var(--muted);
 }
 .reading-card {
   display: flex;
@@ -255,6 +298,23 @@ body::after {
 }
 .seg--start {
   justify-content: flex-start;
+}
+.seg--fill {
+  flex-wrap: nowrap;
+  gap: 0;
+  padding: 3px;
+  background: var(--surface);
+  border: var(--hair-w) solid var(--hairline);
+  border-radius: var(--r-pill);
+}
+.seg--fill .chip {
+  flex: 1;
+  justify-content: center;
+  border-color: transparent;
+  font-size: 11px;
+}
+.seg--fill .chip[aria-checked="true"] {
+  border-color: var(--outline);
 }
 
 /* Queue */
@@ -457,4 +517,102 @@ body::after {
 }
 .rawg-credit a {
   color: inherit;
+}
+
+/* Library grid: three covers across, each with its title and one status label. */
+.lib-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 12px;
+  margin: 14px 0 18px;
+}
+.grid-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.grid-cell__cover {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin-bottom: 3px;
+}
+.grid-cell__bar {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 9px;
+  height: 5px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  border: var(--hair-w) solid var(--outline);
+  overflow: hidden;
+}
+.grid-cell__bar > i {
+  display: block;
+  height: 100%;
+  background: var(--peach);
+}
+.grid-cell__title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font: 600 13px/1.25 var(--serif);
+}
+
+/* Look sheet: the five hero options as thumbnails. The current one is outlined and its name bold. */
+.look-heroes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.look-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  text-align: left;
+}
+.look-hero__img {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1.3;
+  overflow: hidden;
+  border: var(--hair-w) solid var(--hairline);
+  border-radius: 10px;
+  background: var(--track);
+  color: var(--muted);
+}
+.look-hero__img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.look-hero[aria-checked="true"] .look-hero__img {
+  /* Ink, not the outline token, so the ring shows on dark themes too. */
+  border: var(--outline-w) solid var(--ink);
+  box-shadow: 0 3px 0 var(--edge);
+}
+.look-hero__name {
+  font: 500 9.5px/1.2 var(--mono);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.look-hero[aria-checked="true"] .look-hero__name {
+  font-weight: 800;
+  color: var(--ink);
+}
+.look-hero:disabled {
+  opacity: 0.45;
 }

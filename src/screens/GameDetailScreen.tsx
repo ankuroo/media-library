@@ -28,7 +28,7 @@ import { useToast } from "../ui/toast";
 import { BackButton, TopBar } from "../ui/TopBar";
 import { NoteField, sourceText } from "./BookDetailScreen";
 
-type Panel = null | "finish" | "drop" | "look" | "more" | "edit" | "confirm-delete" | "find" | "palette" | "hours";
+type Panel = null | "finish" | "drop" | "genre" | "look" | "more" | "edit" | "confirm-delete" | "find" | "palette" | "hours";
 
 const OWN_CHOICES: { value: Ownership; label: string }[] = [
   { value: "wishlist", label: "Wishlist" },
@@ -59,15 +59,20 @@ function topColour(img: HTMLImageElement): string | undefined {
 }
 
 /** The hero at the top of the page, under the top bar. Falls back to Converted, then to the generated cover. */
+/** The image a hero mode shows, if it has one yet. */
+function heroImage(item: Item, mode: HeroMode, originalOk = true): string | undefined {
+  const hero = heroOf(item);
+  if (mode === "original") return originalOk ? item.details.image_url : undefined;
+  if (mode === "own") return hero.own_svg && svgSrc(hero.own_svg);
+  if (mode === "shapes") return hero.shapes_svg && svgSrc(hero.shapes_svg);
+  if (mode === "poster") return hero.poster_svg && svgSrc(hero.poster_svg);
+  return hero.svg && svgSrc(hero.svg);
+}
+
 function Hero({ item, mode, onTop }: { item: Item; mode: HeroMode; onTop: (colour: string | undefined) => void }) {
   const hero = heroOf(item);
   const [broken, setBroken] = useState(false);
-  let src: string | undefined;
-  if (mode === "original" && item.details.image_url && !broken) src = item.details.image_url;
-  else if (mode === "own" && hero.own_svg) src = svgSrc(hero.own_svg);
-  else if (mode === "shapes" && hero.shapes_svg) src = svgSrc(hero.shapes_svg);
-  else if (mode === "poster" && hero.poster_svg) src = svgSrc(hero.poster_svg);
-  if (!src && hero.svg) src = svgSrc(hero.svg);
+  const src = heroImage(item, mode, !broken) ?? (hero.svg ? svgSrc(hero.svg) : undefined);
   return (
     <div className="game-hero" aria-hidden="true">
       {src ? (
@@ -201,15 +206,84 @@ function PaletteSheet({ item, onClose }: { item: Item; onClose: () => void }) {
       </div>
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => onFile(e.target.files?.[0])} />
 
-      {sources.length > 0 && (
+      {busy && <p className="meta">Reading the image…</p>}
+      <button type="button" className="btn btn--block" style={{ marginTop: 20 }} onClick={onClose}>
+        Done
+      </button>
+    </Sheet>
+  );
+}
+
+const HERO_MODES: { value: HeroMode; label: string }[] = [
+  { value: "original", label: "Original" },
+  { value: "converted", label: "Converted" },
+  { value: "shapes", label: "Shapes" },
+  { value: "poster", label: "Poster" },
+  { value: "own", label: "Your own" },
+];
+
+/** Hero and palette: set once per game, so they live here and not on the page. The page behind updates as you choose. */
+function GameLookSheet({
+  item,
+  status,
+  onHero,
+  onOwnImage,
+  onPalette,
+  onClose,
+}: {
+  item: Item;
+  status?: string;
+  onHero: (mode: HeroMode) => void;
+  onOwnImage: () => void;
+  onPalette: () => void;
+  onClose: () => void;
+}) {
+  const toast = useToast();
+  const hero = heroOf(item);
+  const [busy, setBusy] = useState(false);
+  const art = item.details.image_url;
+  const needsArt = (m: HeroMode) => m === "original" || m === "shapes" || m === "poster";
+  const retune = async (opts: Parameters<typeof readGameArt>[1]) => {
+    setBusy(true);
+    const ok = await readGameArt(item.id, opts);
+    setBusy(false);
+    toast(ok ? "Hero redrawn." : "Could not read the artwork. Try again when online.");
+  };
+  return (
+    <Sheet label="Look" onClose={onClose}>
+      <h2 className="h2">Look</h2>
+      <p className="label section-label">Hero</p>
+      <div className="look-heroes" role="radiogroup" aria-label="Hero">
+        {HERO_MODES.map((o) => {
+          // Shapes and Poster not drawn yet show the artwork they will be drawn from.
+          const src = heroImage(item, o.value) ?? (needsArt(o.value) ? art : undefined);
+          const off = needsArt(o.value) && !art;
+          return (
+            <button key={o.value} type="button" role="radio" className="look-hero" aria-checked={hero.mode === o.value} disabled={off} onClick={() => onHero(o.value)}>
+              <span className="look-hero__img">
+                {src ? <img src={src} alt="" crossOrigin={src.startsWith("http") ? "anonymous" : undefined} loading="lazy" /> : <Icon name="plus" size={18} />}
+              </span>
+              <span className="look-hero__name">{o.label}</span>
+            </button>
+          );
+        })}
+      </div>
+      <p className="meta" style={{ marginTop: 8 }} aria-live="polite">
+        {status ?? (art ? "Shapes and Poster are drawn the first time you pick them." : "Original, Shapes and Poster need the game's artwork. Look the game up to get it.")}
+      </p>
+      {hero.mode === "own" && hero.own_svg && (
+        <button type="button" className="link" style={{ marginTop: 8 }} onClick={onOwnImage}>
+          Choose another image
+        </button>
+      )}
+      {art && hero.mode === "converted" && (
         <>
-          <p className="label section-label">Converted look</p>
-          <div className="row" style={{ padding: "6px 0" }}>
+          <div className="row" style={{ padding: "6px 0", marginTop: 6 }}>
             <span className="row__main title">Colours</span>
             <Segmented
               label="Colours"
               value={String(hero.colours)}
-              onChange={(v) => void run({ colours: Number(v) }, "Hero redrawn.")}
+              onChange={(v) => void retune({ colours: Number(v) })}
               options={[
                 { value: "5", label: "5" },
                 { value: "7", label: "7" },
@@ -222,7 +296,7 @@ function PaletteSheet({ item, onClose }: { item: Item; onClose: () => void }) {
             <Segmented
               label="Detail"
               value={String(hero.simplify)}
-              onChange={(v) => void run({ simplify: Number(v) }, "Hero redrawn.")}
+              onChange={(v) => void retune({ simplify: Number(v) })}
               options={[
                 { value: "1", label: "More" },
                 { value: "2", label: "Normal" },
@@ -230,9 +304,21 @@ function PaletteSheet({ item, onClose }: { item: Item; onClose: () => void }) {
               ]}
             />
           </div>
+          {busy && <p className="meta">Redrawing…</p>}
         </>
       )}
-      {busy && <p className="meta">Reading the image…</p>}
+
+      <p className="label section-label">Palette</p>
+      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <Swatches item={item} />
+        <span className="row__main" />
+        <button type="button" className="link" onClick={onPalette}>
+          Change
+        </button>
+      </div>
+      <p className="meta" style={{ marginTop: 8 }}>
+        {paletteOrigin(item)}
+      </p>
       <button type="button" className="btn btn--block" style={{ marginTop: 20 }} onClick={onClose}>
         Done
       </button>
@@ -479,12 +565,6 @@ export function GameDetailScreen({ item }: { item: Item }) {
     d.store && `Store: ${STORE_LABEL[d.store]}`,
     d.available_on?.length && `Also on ${d.available_on.join(", ")}`,
   ].filter(Boolean);
-  const heroModes = [
-    ...(d.image_url ? [{ value: "original" as HeroMode, label: "Original" }] : []),
-    { value: "converted" as HeroMode, label: "Converted" },
-    ...(d.image_url ? [{ value: "shapes" as HeroMode, label: "Shapes" }, { value: "poster" as HeroMode, label: "Poster" }] : []),
-    { value: "own" as HeroMode, label: "Your own" },
-  ];
 
   return (
     <main className="screen screen--with-bar game-page">
@@ -520,23 +600,6 @@ export function GameDetailScreen({ item }: { item: Item }) {
       )}
 
       <div className="game-rows">
-        <div className="game-row">
-          <span className="label">Hero</span>
-          <div className="chips chips--wrap" role="radiogroup" aria-label="Hero">
-            {heroModes.map((o) => (
-              <button key={o.value} type="button" role="radio" className="chip" aria-checked={hero.mode === o.value} aria-pressed={hero.mode === o.value} onClick={() => setHero(o.value)}>
-                {o.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        {converting && <p className="meta">Converting your image…</p>}
-        {drawing && <p className="meta">Drawing {drawing === "shapes" ? "shapes" : "the poster"}… a few seconds</p>}
-        {hero.mode === "own" && hero.own_svg && (
-          <button type="button" className="link" style={{ alignSelf: "flex-end" }} onClick={() => fileRef.current?.click()}>
-            Choose another image
-          </button>
-        )}
         <div className="game-row game-row--wrap">
           <span className="label">Plays on</span>
           <div className="chips chips--wrap" role="group" aria-label="Plays on">
@@ -561,13 +624,6 @@ export function GameDetailScreen({ item }: { item: Item }) {
               );
             })}
           </div>
-        </div>
-        <div className="game-row">
-          <span className="label">Palette</span>
-          <Swatches item={item} />
-          <button type="button" className="btn btn--small" style={{ marginBottom: 3 }} onClick={() => setPanel("palette")}>
-            Change
-          </button>
         </div>
       </div>
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => void onOwnFile(e.target.files?.[0])} />
@@ -672,10 +728,20 @@ export function GameDetailScreen({ item }: { item: Item }) {
       {panel === "finish" && <ReflectionSheet item={item} kind="finished" existing={item.status === "finished" ? reflection : undefined} onSave={onReflect("finished")} onClose={close} />}
       {panel === "drop" && <ReflectionSheet item={item} kind="dropped" existing={item.status === "dropped" ? reflection : undefined} onSave={onReflect("dropped")} onClose={close} />}
       {panel === "find" && <FindGameSheet item={item} onClose={close} />}
-      {panel === "palette" && <PaletteSheet item={item} onClose={close} />}
+      {panel === "palette" && <PaletteSheet item={item} onClose={() => setPanel("look")} />}
+      {panel === "look" && (
+        <GameLookSheet
+          item={item}
+          status={converting ? "Converting your image…" : drawing ? `Drawing ${drawing === "shapes" ? "shapes" : "the poster"}… a few seconds` : undefined}
+          onHero={setHero}
+          onOwnImage={() => fileRef.current?.click()}
+          onPalette={() => setPanel("palette")}
+          onClose={close}
+        />
+      )}
       {panel === "hours" && <HoursSheet item={item} onClose={close} />}
       {panel === "edit" && <EditGame item={item} onClose={close} />}
-      {panel === "look" && <LookSheet item={item} onChange={(p) => void save((i) => withGeneratedPalette({ ...i, ...p }))} onClose={close} />}
+      {panel === "genre" && <LookSheet item={item} onChange={(p) => void save((i) => withGeneratedPalette({ ...i, ...p }))} onClose={close} />}
       {panel === "more" && (
         <Sheet label="More" onClose={close}>
           <div className="group">
@@ -683,6 +749,14 @@ export function GameDetailScreen({ item }: { item: Item }) {
               <span className="row__main title">Edit details</span>
             </button>
             <button type="button" className="row" onClick={() => setPanel("look")}>
+              <span className="row__main">
+                <span className="title" style={{ display: "block" }}>
+                  Look
+                </span>
+                <span className="note">Hero image and palette.</span>
+              </span>
+            </button>
+            <button type="button" className="row" onClick={() => setPanel("genre")}>
               <span className="row__main title">Genre and tone</span>
             </button>
             <button type="button" className="row" onClick={() => setPanel("find")}>
