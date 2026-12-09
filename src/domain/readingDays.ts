@@ -1,4 +1,5 @@
-// Days you read, recorded from what you already do: no extra taps and no "log today" prompt.
+// Days on the reading calendar: when you started something, when you finished it, and days you
+// logged progress (pages, hours). Nothing else, and no streaks.
 import type { Item, ReadingDay } from "../data/types";
 import { today } from "./dates";
 
@@ -10,9 +11,9 @@ export interface ReadingEvent {
 const isDate = (s: string | undefined): s is string => !!s && /^\d{4}-\d{2}-\d{2}$/.test(s);
 
 /**
- * What a change to a book says about reading. Starting and finishing count on their own dates
- * (a finish date can be set in the past); new progress counts today. Undoing (back to unread)
- * records nothing and removes nothing: the day still happened.
+ * What a change says for the calendar. Starting and finishing count on their own dates (either
+ * can be set in the past); new progress counts today. Dropping, undoing and other edits record
+ * nothing, and nothing is ever removed.
  */
 export function readingEvents(before: Item | undefined, after: Item, on = today()): ReadingEvent[] {
   const out: ReadingEvent[] = [];
@@ -25,7 +26,6 @@ export function readingEvents(before: Item | undefined, after: Item, on = today(
   if (pagesAfter > pagesBefore && !finishing) add(on);
   // Logging hours on a game counts as a day played.
   if ((after.details.hours_played ?? 0) > (before?.details.hours_played ?? 0) && !finishing) add(on);
-  if (after.status === "dropped" && before?.status !== "dropped") add(on);
   return dedupe(out);
 }
 

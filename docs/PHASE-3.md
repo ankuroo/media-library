@@ -26,8 +26,10 @@ The Taste screen shows a real calendar from your own reading, its chips open a f
 The AI taste paragraph, Reflect, Recommend, Suggest looks and provider settings (phase 4). Markdown export (phase 5). Yearly Wrapped (an idea, not planned).
 
 ## Decisions (approved 9 December 2026)
-1. Reading days are recorded automatically from what you already do: starting, finishing, new pages read, dropping, logging or flagging a story, saving a reflection. No "Read today" button.
-2. The streak is a quiet number ("Streak 2") beside the month header, shown only at 2 or more days. No badge, no reminders, nothing when it breaks. "7 of 9 days" is the main figure.
+1. Reading days are recorded automatically from what you already do: starting, finishing, new pages read, dropping, logging or flagging a story, saving a reflection. No "Read today" button. **Changed 9 December 2026:** the calendar marks only start dates, finish dates (a logged story counts as a finish) and days you log progress (pages, or hours for games). Dropping, flagging and reflections no longer add days.
+2. The streak is a quiet number ("Streak 2") beside the month header, shown only at 2 or more days. No badge, no reminders, nothing when it breaks. "7 of 9 days" is the main figure. **Changed 9 December 2026:** the streak is removed.
+
+Added 9 December 2026: dates for things read before the app. "Mark as finished" is offered on books and games not yet started. The finish and drop sheets take an optional start date as well as the finish date. Something in progress has a "Started on" date that can be changed.
 3. Before phase 4 the Taste chips count your own reflection answers given on 2 or more books, labelled "From your reflections".
 4. Extra Library filters live in a sheet opened by a Filter button beside the search; active filters show as removable chips.
 

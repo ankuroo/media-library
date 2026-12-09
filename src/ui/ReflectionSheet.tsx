@@ -10,6 +10,8 @@ export const DIDNT = ["Pacing", "Prose", "Characters", "Ideas", "Ending", "Loose
 export interface ReflectionResult {
   rating?: number;
   date: string;
+  /** When it was started, if known. Empty clears it. */
+  started: string;
   reflection?: Pick<Reflection, "worked" | "didnt" | "note">;
 }
 
@@ -78,12 +80,17 @@ export function ReflectionSheet({ item, kind, existing, onSave, onClose }: Props
   const [didnt, setDidnt] = useState(existing?.didnt ?? []);
   const [note, setNote] = useState(existing?.note ?? "");
   const [date, setDate] = useState(kind === "finished" ? (item.finished_at ?? today()) : today());
+  const [started, setStarted] = useState(item.started_at ?? "");
   const editing = item.status === kind;
+  const end = kind === "finished" ? date || today() : today();
+  const badStart = !!started && started > end;
 
   const save = (withReflection: boolean) =>
+    !badStart &&
     onSave({
       rating,
       date: date || today(),
+      started,
       reflection: withReflection && (worked.length || didnt.length || note.trim()) ? { worked, didnt, note } : undefined,
     });
 
@@ -102,12 +109,21 @@ export function ReflectionSheet({ item, kind, existing, onSave, onClose }: Props
 
       <ReflectionAnswers kind={kind} worked={worked} didnt={didnt} note={note} onWorked={setWorked} onDidnt={setDidnt} onNote={setNote} />
 
-      {kind === "finished" && (
-        <label className="field">
-          <span className="label">Finished on</span>
-          <input className="input" type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} />
+      <div style={{ display: "flex", gap: 12 }}>
+        <label className="field" style={{ flex: 1 }}>
+          <span className="label">Started on</span>
+          <input className="input" type="date" value={started} max={end} onChange={(e) => setStarted(e.target.value)} aria-describedby="started-hint" />
         </label>
-      )}
+        {kind === "finished" && (
+          <label className="field" style={{ flex: 1 }}>
+            <span className="label">Finished on</span>
+            <input className="input" type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} />
+          </label>
+        )}
+      </div>
+      <p id="started-hint" className={badStart ? "notice" : "meta"} role={badStart ? "alert" : undefined} style={{ marginTop: 4 }}>
+        {badStart ? "The start date is after the finish date." : "Optional. Leave the start empty if you do not remember."}
+      </p>
 
       <div style={{ display: "flex", gap: 12, marginTop: 20 }}>
         <button type="button" className="btn btn--primary" style={{ flex: 2 }} onClick={() => save(true)}>

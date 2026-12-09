@@ -7,7 +7,7 @@ import type { Item, Ownership, TrackMode } from "../data/types";
 import { collectionTally, effectiveStatus, newStory, newTitlesFrom, switchMode, tallyLabel } from "../domain/collections";
 import { today } from "../domain/dates";
 import { newId } from "../domain/ids";
-import { finish, markUnread, startReading } from "../domain/transitions";
+import { finish, markUnread, setStarted, startReading } from "../domain/transitions";
 import { bookPath } from "../ui/BookRow";
 import { Cover } from "../ui/Cover";
 import { Icon } from "../ui/Icon";
@@ -146,7 +146,7 @@ export function CollectionScreen({ item, contents }: { item: Item; contents: Ite
   };
 
   const onFinish = async (r: ReflectionResult) => {
-    await save((i) => finish(i, r.date, r.rating));
+    await save((i) => setStarted(finish(i, r.date, r.rating), r.started));
     // Editing keeps the latest reflection; a new finish or drop adds one, so earlier ones stay.
     if (r.reflection) await saveReflection(item.id, r.reflection, item.status === "finished" ? reflection : undefined, "finished");
     await removeFromQueue(item.id);

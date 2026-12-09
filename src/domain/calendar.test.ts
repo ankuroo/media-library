@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addMonths, monthCount, monthGrid, monthLabel, streak } from "./calendar";
+import { addMonths, monthCount, monthGrid, monthLabel } from "./calendar";
 import { tasteChips } from "./taste";
 
 describe("monthGrid", () => {
@@ -18,18 +18,12 @@ describe("monthGrid", () => {
   });
 });
 
-describe("monthCount and streak", () => {
+describe("monthCount", () => {
   const read = new Set(["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-07", "2026-12-08"]);
   it("counts days so far this month, or the whole of a past month", () => {
     expect(monthCount(read, { year: 2026, month: 12 }, "2026-12-09")).toEqual({ read: 4, of: 9 });
     expect(monthCount(read, { year: 2026, month: 11 }, "2026-12-09")).toEqual({ read: 1, of: 30 });
     expect(monthCount(read, { year: 2027, month: 1 }, "2026-12-09")).toEqual({ read: 0, of: 0 });
-  });
-  it("runs to today, or to yesterday before today's reading", () => {
-    expect(streak(read, "2026-12-09")).toBe(2);
-    expect(streak(read, "2026-12-08")).toBe(2);
-    expect(streak(read, "2026-12-10")).toBe(0);
-    expect(streak(read, "2026-12-02")).toBe(3); // crosses the month
   });
 });
 

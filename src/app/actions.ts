@@ -1,7 +1,6 @@
 // Small use-cases shared by screens. All writes go through the Repository.
 import { repo } from "../data";
 import type { Highlight, Item, QueueEntry, Reflection } from "../data/types";
-import { today } from "../domain/dates";
 import { newId } from "../domain/ids";
 import { backfillEvents, readingEvents } from "../domain/readingDays";
 
@@ -19,10 +18,8 @@ export async function updateItem(id: string, change: (i: Item) => Item): Promise
   return next;
 }
 
-/** Flagging a favourite story counts as reading today. */
 export async function flagHighlight(h: Highlight): Promise<void> {
   await repo.saveHighlight(h);
-  await repo.addReading([{ date: today(), item_id: h.item_id }]);
 }
 
 /** Copies existing start and finish dates into reading days, once. Safe to run again. */
@@ -46,18 +43,13 @@ export async function addToQueue(itemId: string, reason?: string): Promise<void>
   await repo.saveQueue([...q, { item_id: itemId, position: q.length, reason } satisfies QueueEntry]);
 }
 
-/**
- * Saves a new reflection, or updates `existing` (keeping its date). Counts as reading on the
- * finish date, or today.
- */
+/** Saves a new reflection, or updates `existing` (keeping its date). */
 export async function saveReflection(
   itemId: string,
   r: Pick<Reflection, "worked" | "didnt" | "note">,
   existing?: Reflection,
   kind?: Reflection["kind"],
 ) {
-  const item = await repo.getItem(itemId);
-  if (item && !existing) await repo.addReading([{ date: item.status === "finished" && item.finished_at ? item.finished_at : today(), item_id: itemId }]);
   await repo.saveReflection({
     id: existing?.id ?? newId(),
     item_id: itemId,

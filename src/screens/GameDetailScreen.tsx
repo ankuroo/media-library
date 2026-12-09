@@ -9,7 +9,7 @@ import { shortDate } from "../domain/dates";
 import { withGeneratedPalette } from "../domain/gameMatch";
 import { addHours, formatHours, heroOf, STORE_LABEL, PLATFORM_LABEL, words } from "../domain/games";
 import { generatedPalette } from "../domain/palette";
-import { drop, finish, markUnread, startReading } from "../domain/transitions";
+import { drop, finish, markUnread, setStarted, startReading } from "../domain/transitions";
 import { Cover } from "../ui/Cover";
 import { EarlierReflections } from "../ui/EarlierReflections";
 import { FindGameSheet } from "../ui/FindGameSheet";
@@ -22,6 +22,7 @@ import { RawgCredit } from "../ui/RawgCredit";
 import { ReflectionSheet, type ReflectionResult } from "../ui/ReflectionSheet";
 import { Segmented } from "../ui/Segmented";
 import { Sheet } from "../ui/Sheet";
+import { StartedField } from "../ui/StartedField";
 import { useToast } from "../ui/toast";
 import { BackButton, TopBar } from "../ui/TopBar";
 import { NoteField, sourceText } from "./BookDetailScreen";
@@ -324,7 +325,7 @@ export function GameDetailScreen({ item }: { item: Item }) {
   };
   const onReflect = (kind: "finished" | "dropped") => async (r: ReflectionResult) => {
     const before = item;
-    await save((i) => (kind === "finished" ? finish(i, r.date, r.rating) : drop(i, r.rating)));
+    await save((i) => setStarted(kind === "finished" ? finish(i, r.date, r.rating) : drop(i, r.rating), r.started));
     if (r.reflection) await saveReflection(item.id, r.reflection, before.status === kind ? reflection : undefined, kind);
     if (before.status !== kind) await removeFromQueue(item.id);
     close();
@@ -489,6 +490,8 @@ export function GameDetailScreen({ item }: { item: Item }) {
         </div>
       )}
 
+      {status === "in_progress" && <StartedField item={item} />}
+
       {!undecided && (
         <>
           <p className="label section-label">Ownership</p>
@@ -586,6 +589,16 @@ export function GameDetailScreen({ item }: { item: Item }) {
             <button type="button" className="row" onClick={() => setPanel("find")}>
               <span className="row__main title">Look up on RAWG</span>
             </button>
+            {status === "unread" && !undecided && (
+              <button type="button" className="row" onClick={() => setPanel("finish")}>
+                <span className="row__main">
+                  <span className="title" style={{ display: "block" }}>
+                    Mark as finished
+                  </span>
+                  <span className="note">Played it before? Set when you started and finished.</span>
+                </span>
+              </button>
+            )}
             {(status === "in_progress" || status === "unread") && !undecided && (
               <button type="button" className="row" onClick={() => setPanel("drop")}>
                 <span className="row__main title">Mark as dropped</span>

@@ -19,6 +19,15 @@ export function drop(item: Item, rating = item.rating): Item {
   return { ...rest, status: "dropped", rating };
 }
 
+/** Sets when it was started, or clears it when empty. A future or malformed date changes nothing. */
+export function setStarted(item: Item, on: string | undefined): Item {
+  if (!on) {
+    const { started_at: _s, ...rest } = item;
+    return rest;
+  }
+  return /^\d{4}-\d{2}-\d{2}$/.test(on) && on <= today() ? { ...item, started_at: on } : item;
+}
+
 /** Back to unread, e.g. after a mis-tap. Dates are cleared. */
 export function markUnread(item: Item): Item {
   const { started_at: _s, finished_at: _f, ...rest } = item;
