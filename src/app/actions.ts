@@ -46,17 +46,26 @@ export async function addToQueue(itemId: string, reason?: string): Promise<void>
   await repo.saveQueue([...q, { item_id: itemId, position: q.length, reason } satisfies QueueEntry]);
 }
 
-/** Saves or replaces a reflection. Counts as reading on the finish date, or today. */
-export async function saveReflection(itemId: string, r: Pick<Reflection, "worked" | "didnt" | "note">, replaceId?: string) {
+/**
+ * Saves a new reflection, or updates `existing` (keeping its date). Counts as reading on the
+ * finish date, or today.
+ */
+export async function saveReflection(
+  itemId: string,
+  r: Pick<Reflection, "worked" | "didnt" | "note">,
+  existing?: Reflection,
+  kind?: Reflection["kind"],
+) {
   const item = await repo.getItem(itemId);
-  if (item) await repo.addReading([{ date: item.status === "finished" && item.finished_at ? item.finished_at : today(), item_id: itemId }]);
+  if (item && !existing) await repo.addReading([{ date: item.status === "finished" && item.finished_at ? item.finished_at : today(), item_id: itemId }]);
   await repo.saveReflection({
-    id: replaceId ?? newId(),
+    id: existing?.id ?? newId(),
     item_id: itemId,
     worked: r.worked,
     didnt: r.didnt,
     note: r.note?.trim() || undefined,
-    created_at: new Date().toISOString(),
+    created_at: existing?.created_at ?? new Date().toISOString(),
+    kind: kind ?? existing?.kind,
   });
 }
 

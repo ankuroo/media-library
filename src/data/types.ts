@@ -75,6 +75,8 @@ export interface Reflection {
   didnt: string[];
   note?: string;
   created_at: string;
+  /** Whether it was written on finishing or dropping (phase 3; older ones have none). */
+  kind?: "finished" | "dropped";
 }
 export interface QueueEntry {
   item_id: string;

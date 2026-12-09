@@ -25,6 +25,52 @@ function toggle(list: string[], v: string) {
   return list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
 }
 
+/** What worked, what did not and a line of why: shared by the finish, drop and edit sheets. */
+export function ReflectionAnswers({
+  kind,
+  worked,
+  didnt,
+  note,
+  onWorked,
+  onDidnt,
+  onNote,
+}: {
+  kind: "finished" | "dropped";
+  worked: string[];
+  didnt: string[];
+  note: string;
+  onWorked: (v: string[]) => void;
+  onDidnt: (v: string[]) => void;
+  onNote: (v: string) => void;
+}) {
+  return (
+    <>
+      <p className="label section-label">{kind === "finished" ? "What worked" : "Anything that worked"}</p>
+      <div className="chips chips--wrap">
+        {WORKED.map((w) => (
+          <button key={w} type="button" className="chip chip--good" aria-pressed={worked.includes(w)} onClick={() => onWorked(toggle(worked, w))}>
+            {w}
+          </button>
+        ))}
+      </div>
+
+      <p className="label section-label">{kind === "finished" ? "What did not" : "What lost you"}</p>
+      <div className="chips chips--wrap">
+        {DIDNT.map((w) => (
+          <button key={w} type="button" className="chip chip--bad" aria-pressed={didnt.includes(w)} onClick={() => onDidnt(toggle(didnt, w))}>
+            {w}
+          </button>
+        ))}
+      </div>
+
+      <label className="field">
+        <span className="label">In a line, why?</span>
+        <textarea className="textarea" value={note} onChange={(e) => onNote(e.target.value)} placeholder={kind === "finished" ? "What stayed with you?" : "Why did you stop?"} />
+      </label>
+    </>
+  );
+}
+
 /** The moment the why is captured. Every field is optional. */
 export function ReflectionSheet({ item, kind, existing, onSave, onClose }: Props) {
   const [rating, setRating] = useState(item.rating);
@@ -54,28 +100,7 @@ export function ReflectionSheet({ item, kind, existing, onSave, onClose }: Props
       <p className="label section-label">{kind === "finished" ? "How was it?" : "Your rating, if any"}</p>
       <Rating value={rating} onChange={setRating} />
 
-      <p className="label section-label">{kind === "finished" ? "What worked" : "Anything that worked"}</p>
-      <div className="chips chips--wrap">
-        {WORKED.map((w) => (
-          <button key={w} type="button" className="chip chip--good" aria-pressed={worked.includes(w)} onClick={() => setWorked(toggle(worked, w))}>
-            {w}
-          </button>
-        ))}
-      </div>
-
-      <p className="label section-label">{kind === "finished" ? "What did not" : "What lost you"}</p>
-      <div className="chips chips--wrap">
-        {DIDNT.map((w) => (
-          <button key={w} type="button" className="chip chip--bad" aria-pressed={didnt.includes(w)} onClick={() => setDidnt(toggle(didnt, w))}>
-            {w}
-          </button>
-        ))}
-      </div>
-
-      <label className="field">
-        <span className="label">In a line, why?</span>
-        <textarea className="textarea" value={note} onChange={(e) => setNote(e.target.value)} placeholder={kind === "finished" ? "What stayed with you?" : "Why did you stop?"} />
-      </label>
+      <ReflectionAnswers kind={kind} worked={worked} didnt={didnt} note={note} onWorked={setWorked} onDidnt={setDidnt} onNote={setNote} />
 
       {kind === "finished" && (
         <label className="field">

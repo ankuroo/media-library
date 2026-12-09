@@ -147,7 +147,8 @@ export function CollectionScreen({ item, contents }: { item: Item; contents: Ite
 
   const onFinish = async (r: ReflectionResult) => {
     await save((i) => finish(i, r.date, r.rating));
-    if (r.reflection) await saveReflection(item.id, r.reflection, reflection?.id);
+    // Editing keeps the latest reflection; a new finish or drop adds one, so earlier ones stay.
+    if (r.reflection) await saveReflection(item.id, r.reflection, item.status === "finished" ? reflection : undefined, "finished");
     await removeFromQueue(item.id);
     close();
     toast(item.status === "finished" ? "Reflection saved." : "Marked as finished.");
@@ -392,7 +393,7 @@ export function CollectionScreen({ item, contents }: { item: Item; contents: Ite
           </form>
         </Sheet>
       )}
-      {panel === "finish" && <ReflectionSheet item={item} kind="finished" existing={reflection} onSave={onFinish} onClose={close} />}
+      {panel === "finish" && <ReflectionSheet item={item} kind="finished" existing={item.status === "finished" ? reflection : undefined} onSave={onFinish} onClose={close} />}
       {panel === "more" && (
         <Sheet label="More" onClose={close}>
           <div className="group">
