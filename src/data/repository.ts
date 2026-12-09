@@ -18,7 +18,8 @@ export interface Repository {
   saveQueue(entries: QueueEntry[]): Promise<void>;
 
   saveReflection(r: Reflection): Promise<void>;
-  listReflections(itemId: string): Promise<Reflection[]>;
+  /** One book's reflections, oldest first; all of them when no id is given. */
+  listReflections(itemId?: string): Promise<Reflection[]>;
 
   listHighlights(itemId: string): Promise<Highlight[]>;
   saveHighlight(h: Highlight): Promise<void>;

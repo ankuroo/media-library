@@ -116,8 +116,8 @@ export class DexieRepository implements Repository {
     await this.db.reflections.put(r);
   }
 
-  async listReflections(itemId: string): Promise<Reflection[]> {
-    const rows = await this.db.reflections.where("item_id").equals(itemId).toArray();
+  async listReflections(itemId?: string): Promise<Reflection[]> {
+    const rows = itemId === undefined ? await this.db.reflections.toArray() : await this.db.reflections.where("item_id").equals(itemId).toArray();
     return rows.sort((a, b) => a.created_at.localeCompare(b.created_at));
   }
 

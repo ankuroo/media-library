@@ -589,3 +589,62 @@ p {
   flex: none;
   accent-color: var(--ink);
 }
+
+/* Reading calendar: read days filled, today outlined, future days faint. Read days also carry a mark, not colour alone. */
+.cal {
+  display: grid;
+  gap: 5px;
+}
+.cal__row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+.cal__head {
+  text-align: center;
+  font: 700 9px var(--mono);
+  color: var(--muted);
+  padding-bottom: 2px;
+}
+.cal__day {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  border: var(--hair-w) solid var(--hairline);
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 700 11px var(--mono);
+  color: var(--muted);
+  padding: 0;
+}
+.cal__day--pad {
+  border: 0;
+}
+.cal__day.is-future {
+  opacity: 0.4;
+  border-style: dashed;
+}
+.cal__day.is-read {
+  background: var(--peach);
+  color: var(--on-pastel);
+  border-color: var(--outline);
+}
+.cal__day.is-read::after {
+  content: "";
+  position: absolute;
+  bottom: 5px;
+  width: 10px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0.7;
+}
+.cal__day.is-today {
+  border: 2px solid var(--ink);
+  color: var(--ink);
+}
+.cal__day.is-read.is-today {
+  color: var(--on-pastel);
+}
