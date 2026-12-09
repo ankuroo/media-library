@@ -239,3 +239,20 @@ body::after {
   color: var(--muted);
   font: 700 18px var(--mono);
 }
+
+.choice {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: var(--hair-w) solid var(--hairline);
+  border-radius: 18px;
+}
+.choice.is-on {
+  border: var(--outline-w) solid var(--outline);
+  box-shadow: 0 3px 0 var(--edge);
+}
+.seg--start {
+  justify-content: flex-start;
+}
