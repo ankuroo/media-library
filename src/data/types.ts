@@ -103,9 +103,17 @@ export interface Settings {
   ai_provider?: string;
   ai_model?: string;
   last_exported_at?: string;
+  /** Set once start and finish dates have been copied into reading days (phase 3). */
+  reading_days_backfilled?: boolean;
 }
 
 /** The JSON backup written by exportAll and read by importAll. */
+/** A day you read, with the books touched that day. Stored once per local date. */
+export interface ReadingDay {
+  date: string; // YYYY-MM-DD, local
+  item_ids: string[];
+}
+
 export interface ExportFile {
   app: "media-library-curator";
   format: 1;
@@ -115,6 +123,8 @@ export interface ExportFile {
   queue: QueueEntry[];
   highlights: Highlight[];
   pending_scans: PendingScan[];
+  /** Added in phase 3; older backups have none. */
+  reading_days: ReadingDay[];
   taste_profile: TasteProfile | null;
   settings: Settings | null;
 }

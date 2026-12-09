@@ -44,6 +44,7 @@ export interface Item {
 export interface Reflection { id: string; item_id: string; worked: string[]; didnt: string[]; note?: string; created_at: string }
 export interface QueueEntry { item_id: string; position: number; reason?: string }
 export interface TasteProfile { summary: string; refreshed_at: string; based_on_ratings: number }
+export interface ReadingDay { date: string /* YYYY-MM-DD, local */; item_ids: string[] }
 export interface PendingScan { id: string; isbn: string; captured_at: string }
 export interface Highlight { id: string; item_id: string; title: string; note?: string }
 export interface Settings { theme: "light" | "system" | "dark"; dark_style: "slate" | "oled"; ai_provider?: string; ai_model?: string; last_exported_at?: string }
@@ -85,9 +86,13 @@ Theme and dark style are also mirrored in `localStorage` so the theme applies be
 
 A scan saved offline is stored as an ordinary `Item` with `match_status: "pending"`, `title: "ISBN …"`, `source: "scan"`, `details.isbn` and the chosen ownership, so it shows in the library and can be edited like any book. When the app opens or comes back online it is looked up and filled in. A scan no catalogue knows gets `details.no_match: true` and is not tried again. The `pending_scans` table is kept (and exported) but unused.
 
+### Reading days (phase 3)
+
+One row per local date you read, with the books involved. Recorded automatically: a start or finish counts on its own date, new pages read, a drop, a logged or flagged story and a reflection count today (a reflection on a finished book counts on its finish date). Undoing records nothing and removes nothing. Deleting a book removes it from its days but keeps the days. On first run of phase 3, existing start and finish dates are copied in (`settings.reading_days_backfilled`). Repository: `listReadingDays()` and `addReading(events)`.
+
 ### JSON backup format
 
-`{ app: "media-library-curator", format: 1, exported_at, items, reflections, queue, highlights, pending_scans, taste_profile, settings }`. Import validates the whole file first and replaces everything in one transaction, so a bad file changes nothing.
+`{ app: "media-library-curator", format: 1, exported_at, items, reflections, queue, highlights, pending_scans, reading_days, taste_profile, settings }` (`reading_days` from phase 3; older files without it still import). Import validates the whole file first and replaces everything in one transaction, so a bad file changes nothing.
 
 ## Supabase schema (phase 6 only, do not build earlier)
 

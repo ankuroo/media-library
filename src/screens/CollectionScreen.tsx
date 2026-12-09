@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { deleteWithUndo, removeFromQueue, saveReflection, updateItem } from "../app/actions";
+import { deleteWithUndo, flagHighlight, removeFromQueue, saveItemRecording, saveReflection, updateItem } from "../app/actions";
 import { useHighlights, useReflections } from "../app/hooks";
 import { repo } from "../data";
 import type { Item, Ownership, TrackMode } from "../data/types";
@@ -129,7 +129,7 @@ export function CollectionScreen({ item, contents }: { item: Item; contents: Ite
     if (!title) return;
     const existing = contents.find((c) => c.title.toLowerCase() === title.toLowerCase());
     const story = existing ?? newStory(item, title, newId());
-    await repo.saveItem(finish(story, today(), logRating));
+    await saveItemRecording(existing, finish(story, today(), logRating));
     await removeFromQueue(story.id);
     setLogTitle("");
     setLogRating(undefined);
@@ -140,7 +140,7 @@ export function CollectionScreen({ item, contents }: { item: Item; contents: Ite
   const addFlag = async () => {
     const title = flag.trim();
     if (!title) return;
-    await repo.saveHighlight({ id: newId(), item_id: item.id, title });
+    await flagHighlight({ id: newId(), item_id: item.id, title });
     setFlag("");
     close();
   };

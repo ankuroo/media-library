@@ -7,13 +7,13 @@ import "./app/shell.css";
 import App from "./App.tsx";
 import { repo } from "./data";
 import { requestPersistence } from "./app/storage";
+import { backfillReadingDays } from "./app/actions";
 
 void requestPersistence();
 
-if (import.meta.env.DEV) {
-  // Development only: the real app starts empty.
-  void import("./data/seed").then(({ seedIfEmpty }) => seedIfEmpty(repo));
-}
+// Development only: the real app starts empty.
+const seeded = import.meta.env.DEV ? import("./data/seed").then(({ seedIfEmpty }) => seedIfEmpty(repo)) : Promise.resolve();
+void seeded.then(backfillReadingDays);
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

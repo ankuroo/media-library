@@ -1,6 +1,6 @@
 # Phase 3: reading calendar, Taste screen and the screens around them
 
-Status: draft for approval. Open questions at the end.
+Status: approved 9 December 2026, with the suggested answers (see Decisions).
 
 Goal: the app shows your reading back to you. A monthly calendar of the days you read, a Taste screen that holds it, and the remaining gaps in the Inbox, collections, queue and reflections closed. No AI yet: the taste paragraph and Suggest looks are phase 4.
 
@@ -25,7 +25,13 @@ The Taste screen shows a real calendar from your own reading, its chips open a f
 ## Not in this phase
 The AI taste paragraph, Reflect, Recommend, Suggest looks and provider settings (phase 4). Markdown export (phase 5). Yearly Wrapped (an idea, not planned).
 
-## Open questions
+## Decisions (approved 9 December 2026)
+1. Reading days are recorded automatically from what you already do: starting, finishing, new pages read, dropping, logging or flagging a story, saving a reflection. No "Read today" button.
+2. The streak is a quiet number ("Streak 2") beside the month header, shown only at 2 or more days. No badge, no reminders, nothing when it breaks. "7 of 9 days" is the main figure.
+3. Before phase 4 the Taste chips count your own reflection answers given on 2 or more books, labelled "From your reflections".
+4. Extra Library filters live in a sheet opened by a Filter button beside the search; active filters show as removable chips.
+
+## Open questions (as asked)
 1. **How is a reading day recorded?**
    - **Suggested: automatically, from what you already do.** Starting or finishing a book, updating pages read, logging or flagging a story, or saving a reflection marks today. Nothing extra to tap, and no prompt to "log today".
    - Or: a "Read today" button on the book page, as well as or instead of the above.

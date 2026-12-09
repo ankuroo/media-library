@@ -6,10 +6,12 @@ import type {
   Item,
   PendingScan,
   QueueEntry,
+  ReadingDay,
   Reflection,
   Settings,
   TasteProfile,
 } from "./types";
+import { mergeDays } from "../domain/readingDays";
 import { parseExport } from "./validate";
 
 type SettingsRow = Settings & { id: "settings" };
@@ -25,6 +27,7 @@ export class LibraryDB extends Dexie {
   pending_scans!: EntityTable<PendingScan, "id">;
   taste_profile!: EntityTable<TasteRow, "id">;
   settings!: EntityTable<SettingsRow, "id">;
+  reading_days!: EntityTable<ReadingDay, "date">;
 
   constructor(name: string) {
     super(name);
@@ -37,6 +40,7 @@ export class LibraryDB extends Dexie {
       taste_profile: "id",
       settings: "id",
     });
+    this.version(2).stores({ reading_days: "date" });
   }
 }
 
@@ -82,14 +86,18 @@ export class DexieRepository implements Repository {
   }
 
   async deleteItem(id: string): Promise<void> {
-    const { items, queue, reflections, highlights } = this.db;
-    await this.db.transaction("rw", [items, queue, reflections, highlights], async () => {
+    const { items, queue, reflections, highlights, reading_days } = this.db;
+    await this.db.transaction("rw", [items, queue, reflections, highlights, reading_days], async () => {
       const kids = await items.where("parent_id").equals(id).primaryKeys();
       const ids = [id, ...kids];
       await items.bulkDelete(ids);
       await queue.bulkDelete(ids);
       await reflections.where("item_id").anyOf(ids).delete();
       await highlights.where("item_id").anyOf(ids).delete();
+      // The day still happened; only the link to the deleted book goes.
+      await reading_days.toCollection().modify((d) => {
+        d.item_ids = d.item_ids.filter((x) => !ids.includes(x));
+      });
     });
   }
 
@@ -125,6 +133,20 @@ export class DexieRepository implements Repository {
     await this.db.highlights.delete(id);
   }
 
+  async listReadingDays(): Promise<ReadingDay[]> {
+    return this.db.reading_days.orderBy("date").toArray();
+  }
+
+  async addReading(events: { date: string; item_id: string }[]): Promise<void> {
+    if (!events.length) return;
+    await this.db.transaction("rw", this.db.reading_days, async () => {
+      const dates = [...new Set(events.map((e) => e.date))];
+      const existing = (await this.db.reading_days.bulkGet(dates)).filter((d): d is ReadingDay => !!d);
+      const changed = mergeDays(existing, events);
+      if (changed.length) await this.db.reading_days.bulkPut(changed);
+    });
+  }
+
   async getSettings(): Promise<Settings> {
     const row = await this.db.settings.get("settings");
     if (!row) return { ...DEFAULT_SETTINGS };
@@ -156,6 +178,7 @@ export class DexieRepository implements Repository {
         queue: await db.queue.orderBy("position").toArray(),
         highlights: await db.highlights.toArray(),
         pending_scans: await db.pending_scans.toArray(),
+        reading_days: await db.reading_days.orderBy("date").toArray(),
         taste_profile: strip(taste) as TasteProfile | null,
         settings: strip(settings) as Settings | null,
       };
@@ -173,6 +196,7 @@ export class DexieRepository implements Repository {
       await db.queue.bulkPut(data.queue);
       await db.highlights.bulkPut(data.highlights);
       await db.pending_scans.bulkPut(data.pending_scans);
+      await db.reading_days.bulkPut(data.reading_days);
       if (data.taste_profile) await db.taste_profile.put({ ...data.taste_profile, id: "taste" });
       if (data.settings) await db.settings.put({ ...DEFAULT_SETTINGS, ...data.settings, id: "settings" });
     });

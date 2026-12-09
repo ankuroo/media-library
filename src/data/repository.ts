@@ -1,4 +1,4 @@
-import type { Highlight, Item, QueueEntry, Reflection, Settings } from "./types";
+import type { Highlight, Item, QueueEntry, ReadingDay, Reflection, Settings } from "./types";
 
 export type ItemFilter = Partial<Pick<Item, "ownership" | "status" | "parent_id">>;
 
@@ -23,6 +23,10 @@ export interface Repository {
   listHighlights(itemId: string): Promise<Highlight[]>;
   saveHighlight(h: Highlight): Promise<void>;
   deleteHighlight(id: string): Promise<void>;
+
+  listReadingDays(): Promise<ReadingDay[]>;
+  /** Adds books to days, creating days as needed. Never removes a day. */
+  addReading(events: { date: string; item_id: string }[]): Promise<void>;
 
   getSettings(): Promise<Settings>;
   saveSettings(patch: Partial<Settings>): Promise<void>;

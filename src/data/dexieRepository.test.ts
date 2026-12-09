@@ -135,6 +135,44 @@ describe("export and import", () => {
   });
 });
 
+describe("reading days", () => {
+  it("adds books to days, keeps days when a book is deleted, and round-trips", async () => {
+    await repo.saveItem(book({ id: "a" }));
+    await repo.saveItem(book({ id: "b" }));
+    await repo.addReading([
+      { date: "2026-12-02", item_id: "a" },
+      { date: "2026-12-01", item_id: "a" },
+      { date: "2026-12-01", item_id: "b" },
+    ]);
+    await repo.addReading([{ date: "2026-12-01", item_id: "a" }]);
+    expect(await repo.listReadingDays()).toEqual([
+      { date: "2026-12-01", item_ids: ["a", "b"] },
+      { date: "2026-12-02", item_ids: ["a"] },
+    ]);
+    await repo.deleteItem("a");
+    expect(await repo.listReadingDays()).toEqual([
+      { date: "2026-12-01", item_ids: ["b"] },
+      { date: "2026-12-02", item_ids: [] },
+    ]);
+    const other = new DexieRepository(`test-${++dbn}`);
+    await other.importAll(await repo.exportAll());
+    expect(await other.listReadingDays()).toEqual(await repo.listReadingDays());
+  });
+
+  it("imports an older backup with no reading days", async () => {
+    const old = JSON.parse(await repo.exportAll());
+    delete old.reading_days;
+    await repo.importAll(JSON.stringify(old));
+    expect(await repo.listReadingDays()).toEqual([]);
+  });
+
+  it("rejects malformed reading days", async () => {
+    const bad = JSON.parse(await repo.exportAll());
+    bad.reading_days = [{ date: "1 Dec", item_ids: [] }];
+    await expect(repo.importAll(JSON.stringify(bad))).rejects.toThrow(/reading_days/);
+  });
+});
+
 describe("example seed", () => {
   it("has 15 top-level example books, all marked", async () => {
     expect(await seedIfEmpty(repo)).toBe(true);
